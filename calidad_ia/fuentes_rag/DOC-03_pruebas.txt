@@ -5,15 +5,19 @@ Commit de referencia: 7069449
 Criterio: CA-06
 Tipo: Especificacion de prueba automatizada
 
+## DOC-03-F01 | CONFIGURACION_PRUEBA
+
 Fecha de referencia:
+
 final hoy = DateTime(2026, 11, 16);
 
 Materias:
-Cálculo II: promedio 40.
-Historia: promedio 90.
+- Cálculo II: promedio 40.
+- Historia: promedio 90.
 
-test('CA-06: B (difícil, importante, rendimiento bajo)
-queda sobre A aunque A vence antes', () {
+## DOC-03-F02 | PRUEBA_AUTOMATIZADA_CA06
+
+test('CA-06: B (difícil, importante, rendimiento bajo) queda sobre A aunque A vence antes', () {
     final a = tarea('A', 'his', 2, dif: 1, imp: 1);
     final b = tarea('B', 'cal', 5, dif: 5, imp: 5);
 
@@ -29,8 +33,12 @@ queda sobre A aunque A vence antes', () {
     expect(r[1].puntaje, closeTo(0.448, 0.001));
 });
 
-La prueba comprueba el orden de las tareas, sus posiciones
-y la proximidad de los puntajes a los valores esperados.
+## DOC-03-F03 | ALCANCE_DE_LA_PRUEBA
+
+La prueba comprueba:
+- El orden de las tareas.
+- Las posiciones asignadas.
+- La proximidad de los puntajes a los valores esperados.
 
 Este archivo describe las comprobaciones de la prueba.
 No constituye por sí mismo evidencia de su ejecución.

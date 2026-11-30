@@ -1,0 +1,64 @@
+
+ID: DOC-02
+Fuente: FlowAcademic - Primer incremento funcional
+Version: v0.1-parcial1
+Secciones: V.1 y V.2
+Paginas: 6-8
+Tipo: Especificacion funcional
+
+## DOC-02-F01 | CRITERIO_CA06
+
+Criterio de aceptación CA-06.
+
+Dadas las siguientes tareas:
+
+Tarea A:
+- Materia: Historia.
+- Vencimiento: 2 días.
+- Dificultad: 1.
+- Importancia: 1.
+- Promedio de la materia: 90.
+
+Tarea B:
+- Materia: Cálculo II.
+- Vencimiento: 5 días.
+- Dificultad: 5.
+- Importancia: 5.
+- Promedio de la materia: 40.
+
+Cuando se muestra la lista de prioridades, la tarea B debe aparecer antes que la tarea A, aunque A tenga una fecha de entrega más cercana.
+
+## DOC-02-F02 | REGLA_PRIORIZACION
+
+El puntaje de cada tarea pendiente es una suma ponderada de cuatro factores normalizados entre 0 y 1.
+
+Formula:
+
+Puntaje = 0.40*U + 0.25*I + 0.20*D + 0.15*R
+
+Factores:
+
+U: Urgencia (40%).
+1 - días restantes / 14, acotada entre 0 y 1.
+Una tarea vencida vale 1.
+
+I: Importancia (25%).
+Importancia / 5.
+
+D: Dificultad (20%).
+Dificultad / 5.
+
+R: Rendimiento bajo (15%).
+1 - promedio de la materia / 100.
+
+## DOC-02-F03 | DESEMPATE
+
+Ante igual puntaje se ordena por la fecha de entrega más cercana y, luego, por título.
+
+## DOC-02-F04 | RESULTADOS_Y_LIMITACIONES
+
+Con los datos de CA-06:
+- Tarea B: puntaje aproximado de 0.797.
+- Tarea A: puntaje aproximado de 0.448.
+
+Los pesos son provisionales y no han sido validados con usuarios.

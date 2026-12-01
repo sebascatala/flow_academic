@@ -6,11 +6,17 @@ Seccion: 10.4. Backend / logica de negocio
 Pagina: 20
 Tipo: Documentacion del proyecto
 
-Priorización → algoritmo determinista (no requiere IA).
-Asigna un puntaje a cada tarea combinando fecha de entrega,
-dificultad de la tarea, importancia/peso de la materia,
-rendimiento actual y carga acumulada, y ordena la lista
-de mayor a menor puntaje.
+## DOC-01-F01 | ALGORITMO_PRIORIZACION
 
-Por su transparencia puede ejecutarse en la capa de
-Dominio del cliente para el MVP.
+Priorización: algoritmo determinista (no requiere IA).
+
+Asigna un puntaje a cada tarea combinando:
+- Fecha de entrega.
+- Dificultad de la tarea.
+- Importancia o peso de la materia.
+- Rendimiento actual.
+- Carga acumulada.
+
+Ordena la lista de tareas de mayor a menor puntaje.
+
+Por su transparencia puede ejecutarse en la capa de Dominio del cliente para el MVP.

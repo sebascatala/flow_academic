@@ -2,6 +2,7 @@
 
 *Trabajo integrador · IA y calidad del MVP · UPB 2026*
 
+Link de repositorio: https://github.com/sebascatala/flow_academic
 # A. Contexto, requisito y alcance
 
 FlowAcademic es una aplicación móvil desarrollada con Flutter y Firebase que permite organizar actividades académicas mediante un algoritmo de priorización. Para el trabajo integrador se seleccionó el criterio de aceptación CA-06, relacionado con el ordenamiento automático de tareas pendientes.

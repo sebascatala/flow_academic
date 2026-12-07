@@ -15,11 +15,15 @@ class ValidadoresTarea {
     return null;
   }
 
-  static String? fecha(DateTime? f, {DateTime? hoy}) {
+  static String? fecha(DateTime? f, {DateTime? hoy, DateTime? original}) {
     if (f == null) return 'Elige la fecha de entrega.';
+    // Al editar, se permite conservar la fecha original aunque ya haya vencido
+    if (original != null && f == original) return null;
     final h = hoy ?? DateTime.now();
     final inicioDeHoy = DateTime(h.year, h.month, h.day);
-    return f.isBefore(inicioDeHoy) ? 'La fecha de entrega no puede estar en el pasado.' : null;
+    return f.isBefore(inicioDeHoy)
+        ? 'La fecha de entrega no puede estar en el pasado.'
+        : null;
   }
   static String? importancia(int? v) =>
       (v == null || v < 1 || v > 5) ? 'Elige una importancia del 1 al 5.' : null;

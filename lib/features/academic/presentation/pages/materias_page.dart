@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flow_academic/core/widgets/confirmar_dialogo.dart';
+import '../../domain/entities/materia.dart';
 import '../providers/materias_provider.dart';
 import 'materia_form_page.dart';
 
@@ -14,6 +16,44 @@ class MateriasPage extends StatelessWidget {
         builder: (_) => MateriaFormPage(onGuardar: provider.crear),
       ),
     );
+  }
+
+  void _editar(BuildContext context, Materia materia) {
+    final provider = context.read<MateriasProvider>();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MateriaFormPage(
+          materiaInicial: materia,
+          onGuardar: provider.actualizar,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _eliminar(BuildContext context, Materia materia) async {
+    final provider = context.read<MateriasProvider>();
+    final mensajero = ScaffoldMessenger.of(context);
+    final confirmado = await confirmarEliminacion(
+      context,
+      titulo: 'Eliminar materia',
+      mensaje:
+      '¿Eliminar «${materia.nombre}»? También se eliminarán todas sus tareas. '
+          'Esta acción no se puede deshacer.',
+    );
+    if (!confirmado) return;
+
+    try {
+      await provider.eliminar(materia.id);
+      mensajero.showSnackBar(
+        SnackBar(content: Text('Materia eliminada: «${materia.nombre}».')),
+      );
+    } catch (_) {
+      mensajero.showSnackBar(
+        const SnackBar(
+            content: Text('No se pudo eliminar la materia. Intenta de nuevo.')),
+      );
+    }
   }
 
   @override
@@ -86,6 +126,20 @@ class MateriasPage extends StatelessWidget {
           leading: const Icon(Icons.menu_book_outlined),
           title: Text(m.nombre),
           subtitle: Text(detalle),
+          trailing: PopupMenuButton<String>(
+            tooltip: 'Más opciones',
+            onSelected: (accion) {
+              if (accion == 'editar') {
+                _editar(context, m);
+              } else {
+                _eliminar(context, m);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'editar', child: Text('Editar')),
+              PopupMenuItem(value: 'eliminar', child: Text('Eliminar')),
+            ],
+          ),
         );
       },
     );

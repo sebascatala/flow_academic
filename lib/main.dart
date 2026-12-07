@@ -18,6 +18,7 @@ import 'features/academic/presentation/providers/tareas_provider.dart';
 import 'features/ prioritization/presentation/pages/lista_prioridades_page.dart';
 import 'features/ prioritization/presentation/providers/prioridades_provider.dart';
 import 'features/academic/presentation/pages/materias_page.dart';
+import 'features/academic/domain/entities/tarea.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -104,6 +105,20 @@ class _Inicio extends StatelessWidget {
       ),
     );
   }
+  Future<void> _editarTarea(BuildContext context, Tarea tarea) {
+    final materias = context.read<MateriasProvider>().materias;
+    final tareas = context.read<TareasProvider>();
+    return Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TareaFormPage(
+          materias: materias,
+          tareaInicial: tarea,
+          onGuardar: tareas.actualizar,
+        ),
+      ),
+    );
+  }
 
   Future<void> _nuevaTarea(BuildContext context) async {
     final materias = context.read<MateriasProvider>().materias;
@@ -146,6 +161,7 @@ class _Inicio extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListaPrioridadesPage(
       onNuevaTarea: () => _nuevaTarea(context),
+      onEditar: (tarea) => _editarTarea(context, tarea),
       acciones: [
         IconButton(
           icon: const Icon(Icons.menu_book_outlined),

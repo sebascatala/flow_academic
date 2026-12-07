@@ -32,7 +32,11 @@ class MateriasProvider extends ChangeNotifier {
   String? get error => _error;
 
   Future<void> crear(Materia materia) => repositorio.crear(usuarioId, materia);
+  Future<void> actualizar(Materia materia) =>
+      repositorio.actualizar(usuarioId, materia);
 
+  Future<void> eliminar(String materiaId) =>
+      repositorio.eliminar(usuarioId, materiaId);
   @override
   void dispose() {
     _sub.cancel();

@@ -14,11 +14,14 @@ class TareaPriorizadaCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onCompletar,
+    required this.onEditar,
+    required this.onEliminar,
   });
 
   final TareaPriorizada item;
   final VoidCallback onCompletar;
-
+  final VoidCallback onEditar;
+  final VoidCallback onEliminar;
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
@@ -40,6 +43,21 @@ class TareaPriorizadaCard extends StatelessWidget {
                     label: Text('Atender primero'),
                     visualDensity: VisualDensity.compact,
                   ),
+                const Spacer(),
+                PopupMenuButton<String>(
+                  tooltip: 'Más opciones',
+                  onSelected: (accion) {
+                    if (accion == 'editar') {
+                      onEditar();
+                    } else {
+                      onEliminar();
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'editar', child: Text('Editar')),
+                    PopupMenuItem(value: 'eliminar', child: Text('Eliminar')),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 8),

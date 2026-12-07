@@ -22,4 +22,15 @@ void main() {
     expect(ValidadoresTarea.fecha(DateTime(2026, 11, 15), hoy: hoy), isNotNull);
     expect(ValidadoresTarea.fecha(DateTime(2026, 11, 16), hoy: hoy), isNull);
   });
+  test('editar: se permite conservar una fecha ya vencida sin cambiarla', () {
+    final original = DateTime(2026, 11, 10);
+    expect(ValidadoresTarea.fecha(original, hoy: hoy, original: original), isNull);
+  });
+  test('editar: otra fecha pasada distinta de la original se rechaza', () {
+    expect(
+      ValidadoresTarea.fecha(DateTime(2026, 11, 11),
+          hoy: hoy, original: DateTime(2026, 11, 10)),
+      isNotNull,
+    );
+  });
 }

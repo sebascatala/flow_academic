@@ -65,7 +65,37 @@ class ListaPrioridadesPage extends StatelessWidget {
       },
     );
   }
+  Future<void> _completar(
+      BuildContext context,
+      PrioridadesProvider p,
+      TareaPriorizada item,
+      ) async {
+    final mensajero = ScaffoldMessenger.of(context);
 
+    try {
+      await p.completar(item.tarea.id);
+
+      if (!mensajero.mounted) return;
+
+      mensajero.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Tarea completada: "${item.tarea.titulo}".',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mensajero.mounted) return;
+
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No se pudo completar la tarea. Intenta de nuevo.',
+          ),
+        ),
+      );
+    }
+  }
   Future<void> _eliminar(
       BuildContext context, PrioridadesProvider p, TareaPriorizada item) async {
     final mensajero = ScaffoldMessenger.of(context);

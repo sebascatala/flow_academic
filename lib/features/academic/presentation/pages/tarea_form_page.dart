@@ -4,10 +4,18 @@ import '../../domain/entities/tarea.dart';
 import '../../domain/validadores_tarea.dart';
 
 class TareaFormPage extends StatefulWidget {
-  const TareaFormPage({super.key, required this.materias, required this.onGuardar});
+  const TareaFormPage({
+    super.key,
+    required this.materias,
+    required this.onGuardar,
+    this.tareaInicial,
+  });
 
   final List<Materia> materias;
   final Future<void> Function(Tarea tarea) onGuardar;
+
+  /// Si viene, el formulario edita esa tarea; si no, crea una nueva.
+  final Tarea? tareaInicial;
 
   @override
   State<TareaFormPage> createState() => _TareaFormPageState();
@@ -17,30 +25,53 @@ class _TareaFormPageState extends State<TareaFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _tituloCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
-  final _porcentajeCtrl = TextEditingController();
 
   Materia? _materia;
-  int? _dificultad; // sin valor inicial: así CA-03 puede ocurrir
+  int? _dificultad;
+  int? _importancia;
   DateTime? _fechaEntrega;
   bool _guardando = false;
   String? _errorGuardado;
-  int? _importancia; // sin valor inicial, igual que la dificultad
+
+  bool get _editando => widget.tareaInicial != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.tareaInicial;
+    if (t != null) {
+      _tituloCtrl.text = t.titulo;
+      _descCtrl.text = t.descripcion;
+      _fechaEntrega = t.fechaEntrega;
+      _dificultad = t.dificultad;
+      _importancia = t.importancia;
+      // Si la materia ya no existe, queda sin elegir y el formulario la pide
+      for (final m in widget.materias) {
+        if (m.id == t.materiaId) _materia = m;
+      }
+    }
+  }
 
   @override
   void dispose() {
     _tituloCtrl.dispose();
     _descCtrl.dispose();
-    _porcentajeCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _elegirFecha(FormFieldState<DateTime> campo) async {
-    final hoy = DateTime.now();
+    final ahora = DateTime.now();
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final actual = _fechaEntrega;
+    // Al editar una tarea vencida, el calendario debe aceptar su fecha actual
+    final primera = (actual != null && actual.isBefore(hoy))
+        ? DateTime(actual.year, actual.month, actual.day)
+        : hoy;
     final elegida = await showDatePicker(
       context: context,
-      initialDate: _fechaEntrega ?? hoy.add(const Duration(days: 1)),
-      firstDate: DateTime(hoy.year, hoy.month, hoy.day),
-      lastDate: DateTime(hoy.year + 2),
+      initialDate: actual ?? hoy.add(const Duration(days: 1)),
+      firstDate: primera,
+      lastDate: DateTime(ahora.year + 2),
     );
     if (elegida != null) {
       setState(() => _fechaEntrega = elegida);
@@ -59,12 +90,13 @@ class _TareaFormPageState extends State<TareaFormPage> {
         ? 'vence hoy'
         : dias == 1
         ? 'vence mañana'
-        : 'vence en $dias días';
+        : dias > 1
+        ? 'vence en $dias días'
+        : 'venció hace ${-dias} días';
     return '$fecha · $cuando';
   }
 
   Future<void> _guardar() async {
-    // Si algo es inválido, se muestran los mensajes y NO se guarda nada (CA-03)
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -72,14 +104,16 @@ class _TareaFormPageState extends State<TareaFormPage> {
       _errorGuardado = null;
     });
 
+    final original = widget.tareaInicial;
     final tarea = Tarea(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: original?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       materiaId: _materia!.id,
       titulo: _tituloCtrl.text.trim(),
       descripcion: _descCtrl.text.trim(),
       fechaEntrega: _fechaEntrega!,
       dificultad: _dificultad!,
       importancia: _importancia!,
+      estado: original?.estado ?? EstadoTarea.pendiente,
     );
 
     try {
@@ -99,7 +133,7 @@ class _TareaFormPageState extends State<TareaFormPage> {
   Widget build(BuildContext context) {
     final sinMaterias = widget.materias.isEmpty;
     return Scaffold(
-      appBar: AppBar(title: const Text('Nueva tarea')),
+      appBar: AppBar(title: Text(_editando ? 'Editar tarea' : 'Nueva tarea')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -131,7 +165,9 @@ class _TareaFormPageState extends State<TareaFormPage> {
               ),
               const SizedBox(height: 16),
               FormField<DateTime>(
-                validator: (valor) => ValidadoresTarea.fecha(valor),
+                initialValue: _fechaEntrega,
+                validator: (valor) => ValidadoresTarea.fecha(valor,
+                    original: widget.tareaInicial?.fechaEntrega),
                 builder: (campo) => InkWell(
                   onTap: () => _elegirFecha(campo),
                   child: InputDecorator(
@@ -192,7 +228,7 @@ class _TareaFormPageState extends State<TareaFormPage> {
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.save),
-                label: const Text('Guardar tarea'),
+                label: Text(_editando ? 'Guardar cambios' : 'Guardar tarea'),
                 style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14)),
               ),

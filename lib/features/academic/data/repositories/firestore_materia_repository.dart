@@ -19,4 +19,25 @@ class FirestoreMateriaRepository implements MateriaRepository {
   @override
   Future<void> crear(String usuarioId, Materia materia) =>
       _col(usuarioId).doc(materia.id).set(MateriaModel.toMap(materia));
+
+  @override
+  Future<void> actualizar(String usuarioId, Materia materia) =>
+      _col(usuarioId).doc(materia.id).update(MateriaModel.toMap(materia));
+
+  @override
+  Future<void> eliminar(String usuarioId, String materiaId) async {
+    final usuario = _db.collection('usuarios').doc(usuarioId);
+    final tareas = await usuario
+        .collection('tareas')
+        .where('materiaId', isEqualTo: materiaId)
+        .get();
+
+    // Un solo lote: se borra la materia y sus tareas, o no se borra nada
+    final lote = _db.batch();
+    for (final doc in tareas.docs) {
+      lote.delete(doc.reference);
+    }
+    lote.delete(usuario.collection('materias').doc(materiaId));
+    await lote.commit();
+  }
 }

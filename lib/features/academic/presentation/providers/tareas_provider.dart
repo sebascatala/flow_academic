@@ -32,7 +32,9 @@ class TareasProvider extends ChangeNotifier {
   String? get error => _error;
 
   Future<void> crear(Tarea tarea) => repositorio.crear(usuarioId, tarea);
+  Future<void> actualizar(Tarea tarea) => repositorio.actualizar(usuarioId, tarea);
 
+  Future<void> eliminar(String tareaId) => repositorio.eliminar(usuarioId, tareaId);
   Future<void> marcarCompletada(String tareaId) =>
       repositorio.marcarCompletada(usuarioId, tareaId);
 

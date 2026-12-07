@@ -62,6 +62,8 @@ class PrioridadesProvider extends ChangeNotifier {
   /// CA-08: la tarea sale de la lista porque el cálculo solo incluye pendientes.
   Future<void> completar(String tareaId) =>
       tareaRepositorio.marcarCompletada(usuarioId, tareaId);
+  Future<void> eliminar(String tareaId) =>
+      tareaRepositorio.eliminar(usuarioId, tareaId);
 
   void _recalcular() {
     _prioridades = calculador.ordenar(tareas: _tareas, materias: _materias);

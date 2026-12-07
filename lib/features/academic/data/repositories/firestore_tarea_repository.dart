@@ -23,4 +23,12 @@ class FirestoreTareaRepository implements TareaRepository {
   @override
   Future<void> marcarCompletada(String usuarioId, String tareaId) =>
       _col(usuarioId).doc(tareaId).update({'estado': 'completada'});
+
+  @override
+  Future<void> actualizar(String usuarioId, Tarea tarea) =>
+      _col(usuarioId).doc(tarea.id).update(TareaModel.toMap(tarea));
+
+  @override
+  Future<void> eliminar(String usuarioId, String tareaId) =>
+      _col(usuarioId).doc(tareaId).delete();
 }

@@ -3,10 +3,12 @@ import '../../domain/entities/materia.dart';
 import 'package:flow_academic/features/academic/domain/validadores_materia.dart';
 
 class MateriaFormPage extends StatefulWidget {
-  const MateriaFormPage({super.key, required this.onGuardar});
+  const MateriaFormPage({super.key, required this.onGuardar, this.materiaInicial});
 
   final Future<void> Function(Materia materia) onGuardar;
 
+  /// Si viene, el formulario edita esa materia; si no, crea una nueva.
+  final Materia? materiaInicial;
   @override
   State<MateriaFormPage> createState() => _MateriaFormPageState();
 }
@@ -20,7 +22,21 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
   final _promedio = TextEditingController();
   bool _guardando = false;
   String? _errorGuardado;
+  bool get _editando => widget.materiaInicial != null;
 
+  @override
+  void initState() {
+    super.initState();
+    final m = widget.materiaInicial;
+    if (m != null) {
+      _nombre.text = m.nombre;
+      _codigo.text = m.codigo;
+      _docente.text = m.docente;
+      _creditos.text = m.creditos > 0 ? '${m.creditos}' : '';
+      _promedio.text =
+      m.promedio == m.promedio.roundToDouble() ? '${m.promedio.round()}' : '${m.promedio}';
+    }
+  }
   @override
   void dispose() {
     _nombre.dispose();
@@ -40,7 +56,7 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
     });
 
     final materia = Materia(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: widget.materiaInicial?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       nombre: _nombre.text.trim(),
       codigo: _codigo.text.trim(),
       docente: _docente.text.trim(),
@@ -65,7 +81,7 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nueva materia')),
+      appBar: AppBar(title: Text(_editando ? 'Editar materia' : 'Nueva materia')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -123,7 +139,7 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.save),
-                label: const Text('Guardar materia'),
+                label: Text(_editando ? 'Guardar cambios' : 'Guardar materia'),
                 style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14)),
               ),

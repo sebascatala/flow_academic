@@ -1,3 +1,4 @@
+import 'analisis_tarea.dart';
 enum EstadoTarea { pendiente, completada }
 
 class Tarea {
@@ -9,7 +10,7 @@ class Tarea {
   final int dificultad; // 1 a 5
   final int importancia; // 1 a 5
   final EstadoTarea estado;
-
+  final AnalisisTarea? analisisIA;
   const Tarea({
     required this.id,
     required this.materiaId,
@@ -19,6 +20,7 @@ class Tarea {
     required this.importancia,
     this.descripcion = '',
     this.estado = EstadoTarea.pendiente,
+    this.analisisIA,
   });
 
   Tarea copyWith({EstadoTarea? estado}) => Tarea(
@@ -30,5 +32,18 @@ class Tarea {
     dificultad: dificultad,
     importancia: importancia,
     estado: estado ?? this.estado,
+    analisisIA: analisisIA,
+  );
+  Tarea conAnalisis(AnalisisTarea? analisis) => Tarea(
+    id: id,
+    materiaId: materiaId,
+    titulo: titulo,
+    descripcion: descripcion,
+    fechaEntrega: fechaEntrega,
+    dificultad: dificultad,
+    importancia: importancia,
+    estado: estado,
+    analisisIA: analisis,
   );
 }
+

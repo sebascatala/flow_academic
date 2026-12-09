@@ -12,6 +12,12 @@ class CalculadorPrioridad {
   static const double pesoDificultad = 0.20;
   static const double pesoRendimiento = 0.15;
 
+  static const double pesoUrgenciaIA = 0.35;
+  static const double pesoImportanciaIA = 0.25;
+  static const double pesoDificultadIA = 0.15;
+  static const double pesoRendimientoIA = 0.10;
+  static const double pesoAnalisisIA = 0.15;
+
   /// Una tarea que vence en este número de días o más tiene urgencia 0.
   static const int horizonteDias = 14;
   static const double promedioNeutro = 70;
@@ -38,27 +44,73 @@ class CalculadorPrioridad {
     ];
   }
 
-  TareaPriorizada _calcular(Tarea t, Materia? materia, DateTime hoy) {
-    final dias = _soloFecha(t.fechaEntrega).difference(hoy).inDays;
-    final urgencia = (1 - dias / horizonteDias).clamp(0.0, 1.0).toDouble();
+
+  TareaPriorizada _calcular(
+      Tarea t,
+      Materia? materia,
+      DateTime hoy,
+      ) {
+    final dias = _soloFecha(t.fechaEntrega)
+        .difference(hoy)
+        .inDays;
+
+    final urgencia = (1 - dias / horizonteDias)
+        .clamp(0.0, 1.0)
+        .toDouble();
+
     final importancia = t.importancia.clamp(1, 5) / 5;
     final dificultad = t.dificultad.clamp(1, 5) / 5;
-    final promedio =
-    (materia?.promedio ?? promedioNeutro).clamp(0.0, 100.0).toDouble();
+
+    final promedio = (materia?.promedio ?? promedioNeutro)
+        .clamp(0.0, 100.0)
+        .toDouble();
+
     final rendimientoBajo = 1 - promedio / 100;
 
+    // Obtener el análisis generado por Gemini.
+    final analisis = t.analisisIA;
+
+    double? factorIA;
+
+    if (analisis != null) {
+      factorIA = (
+          (analisis.complejidad + analisis.esfuerzo) / 10
+      ).clamp(0.0, 1.0).toDouble();
+    }
+
+    final tieneIA = factorIA != null;
+
+    // Seleccionar los pesos según la disponibilidad de IA.
     final aportes = <String, double>{
-      'Fecha de entrega': pesoUrgencia * urgencia,
-      'Importancia': pesoImportancia * importancia,
-      'Dificultad': pesoDificultad * dificultad,
-      'Rendimiento en la materia': pesoRendimiento * rendimientoBajo,
+      'Fecha de entrega':
+      (tieneIA ? pesoUrgenciaIA : pesoUrgencia) *
+          urgencia,
+
+      'Importancia':
+      (tieneIA ? pesoImportanciaIA : pesoImportancia) *
+          importancia,
+
+      'Dificultad':
+      (tieneIA ? pesoDificultadIA : pesoDificultad) *
+          dificultad,
+
+      'Rendimiento en la materia':
+      (tieneIA ? pesoRendimientoIA : pesoRendimiento) *
+          rendimientoBajo,
+
+      if (factorIA != null)
+        'Análisis de IA': pesoAnalisisIA * factorIA,
     };
-    final puntaje = aportes.values.fold<double>(0, (suma, v) => suma + v);
+
+    final puntaje = aportes.values.fold<double>(
+      0,
+          (suma, valor) => suma + valor,
+    );
 
     return TareaPriorizada(
       tarea: t,
       nombreMateria: materia?.nombre ?? 'Sin materia',
-      posicion: 0, // se asigna después de ordenar
+      posicion: 0,
       puntaje: puntaje,
       factores: FactoresPrioridad(
         diasRestantes: dias,
@@ -66,6 +118,7 @@ class CalculadorPrioridad {
         importancia: importancia,
         dificultad: dificultad,
         rendimientoBajo: rendimientoBajo,
+        factorIA: factorIA,
       ),
       aportes: aportes,
     );

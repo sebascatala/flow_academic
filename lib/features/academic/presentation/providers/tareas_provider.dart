@@ -1,10 +1,17 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+
 import '../../domain/entities/tarea.dart';
 import '../../domain/repositories/tarea_repository.dart';
+import 'package:flow_academic/features/ prioritization/domain/repositories/analisis_tarea_repository.dart';
 
 class TareasProvider extends ChangeNotifier {
-  TareasProvider({required this.repositorio, required this.usuarioId}) {
+  TareasProvider({
+    required this.repositorio,
+    required this.usuarioId,
+    this.analisisRepositorio,
+    this.obtenerNombreMateria,
+  }) {
     _sub = repositorio.observarTareas(usuarioId).listen(
           (lista) {
         _tareas = lista;
@@ -22,7 +29,12 @@ class TareasProvider extends ChangeNotifier {
 
   final TareaRepository repositorio;
   final String usuarioId;
+
+  final AnalisisTareaRepository? analisisRepositorio;
+  final String Function(String materiaId)? obtenerNombreMateria;
+
   late final StreamSubscription<List<Tarea>> _sub;
+
   List<Tarea> _tareas = [];
   bool _cargando = true;
   String? _error;
@@ -31,10 +43,63 @@ class TareasProvider extends ChangeNotifier {
   bool get cargando => _cargando;
   String? get error => _error;
 
-  Future<void> crear(Tarea tarea) => repositorio.crear(usuarioId, tarea);
-  Future<void> actualizar(Tarea tarea) => repositorio.actualizar(usuarioId, tarea);
+  Future<Tarea> _analizarTarea(Tarea tarea) async {
+    if (analisisRepositorio == null ||
+        tarea.descripcion.trim().isEmpty) {
+      return tarea.conAnalisis(null);
+    }
 
-  Future<void> eliminar(String tareaId) => repositorio.eliminar(usuarioId, tareaId);
+    try {
+      final analisis = await analisisRepositorio!.analizar(
+        titulo: tarea.titulo,
+        descripcion: tarea.descripcion,
+        materia: obtenerNombreMateria?.call(tarea.materiaId)
+            ?? 'Sin materia',
+      );
+
+      return tarea.conAnalisis(analisis);
+
+    } catch (e, stackTrace) {
+        debugPrint('ERROR IA: $e');
+        debugPrintStack(stackTrace: stackTrace);
+
+        return tarea.conAnalisis(null);
+      }
+  }
+
+  Future<void> crear(Tarea tarea) async {
+    final analizada = await _analizarTarea(tarea);
+
+    await repositorio.crear(usuarioId, analizada);
+  }
+
+  Future<void> actualizar(Tarea tarea) async {
+    Tarea? original;
+
+    for (final t in _tareas) {
+      if (t.id == tarea.id) {
+        original = t;
+        break;
+      }
+    }
+
+    final necesitaAnalisis =
+        original == null ||
+            original.titulo != tarea.titulo ||
+            original.descripcion != tarea.descripcion ||
+            original.materiaId != tarea.materiaId ||
+            original.analisisIA == null;
+
+    final actualizada = necesitaAnalisis
+        ? await _analizarTarea(tarea)
+        : tarea.conAnalisis(original?.analisisIA);
+
+    await repositorio.actualizar(usuarioId, actualizada);
+  }
+
+  Future<void> eliminar(String tareaId) =>
+      repositorio.eliminar(usuarioId, tareaId);
+
   Future<void> marcarCompletada(String tareaId) =>
       repositorio.marcarCompletada(usuarioId, tareaId);
 

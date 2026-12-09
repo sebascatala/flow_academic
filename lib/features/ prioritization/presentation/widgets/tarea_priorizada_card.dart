@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../domain/entities/tarea_priorizada.dart';
+import 'package:flow_academic/features/ prioritization/domain/entities/tarea_priorizada.dart';
 
 String textoVencimiento(int dias) {
   if (dias == 0) return 'vence hoy';
@@ -22,10 +22,12 @@ class TareaPriorizadaCard extends StatelessWidget {
   final VoidCallback onCompletar;
   final VoidCallback onEditar;
   final VoidCallback onEliminar;
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final t = item.tarea;
+    final analisis = t.analisisIA;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -36,7 +38,10 @@ class TareaPriorizadaCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                CircleAvatar(radius: 14, child: Text('${item.posicion}')),
+                CircleAvatar(
+                  radius: 14,
+                  child: Text('${item.posicion}'),
+                ),
                 const SizedBox(width: 8),
                 if (item.posicion == 1)
                   const Chip(
@@ -49,13 +54,19 @@ class TareaPriorizadaCard extends StatelessWidget {
                   onSelected: (accion) {
                     if (accion == 'editar') {
                       onEditar();
-                    } else {
+                    } else if (accion == 'eliminar') {
                       onEliminar();
                     }
                   },
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'editar', child: Text('Editar')),
-                    PopupMenuItem(value: 'eliminar', child: Text('Eliminar')),
+                    PopupMenuItem(
+                      value: 'editar',
+                      child: Text('Editar'),
+                    ),
+                    PopupMenuItem(
+                      value: 'eliminar',
+                      child: Text('Eliminar'),
+                    ),
                   ],
                 ),
               ],
@@ -72,6 +83,11 @@ class TareaPriorizadaCard extends StatelessWidget {
               'Dificultad ${t.dificultad}/5 · Importancia ${t.importancia}/5',
               style: tema.textTheme.bodySmall,
             ),
+            if (analisis != null) ...[
+              const SizedBox(height: 12),
+              _analisisIA(context),
+              const SizedBox(height: 8),
+            ],
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -94,16 +110,200 @@ class TareaPriorizadaCard extends StatelessWidget {
     );
   }
 
+  Widget _analisisIA(BuildContext context) {
+    final analisis = item.tarea.analisisIA!;
+    final tema = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.primaryContainer.withOpacity(0.35),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: tema.colorScheme.primary.withOpacity(0.15),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.auto_awesome,
+                color: tema.colorScheme.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Análisis de inteligencia artificial',
+                  style: tema.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _indicadorIA(
+                  context,
+                  'Complejidad',
+                  '${analisis.complejidad}/5',
+                ),
+              ),
+              Expanded(
+                child: _indicadorIA(
+                  context,
+                  'Esfuerzo',
+                  '${analisis.esfuerzo}/5',
+                ),
+              ),
+              Expanded(
+                child: _indicadorIA(
+                  context,
+                  'Tiempo estimado',
+                  _formatearTiempo(
+                    analisis.tiempoEstimadoMinutos,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            title: Text(
+              'Ver detalles del análisis',
+              style: tema.textTheme.bodyMedium,
+            ),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Temas identificados',
+                  style: tema.textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: analisis.temas
+                      .map(
+                        (etiquetaTema) => Chip(
+                      label: Text(etiquetaTema),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  )
+                      .toList(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (analisis.requiereInvestigacion)
+                const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  leading: Icon(Icons.search),
+                  title: Text('Requiere investigación'),
+                ),
+              if (analisis.requierePractica)
+                const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  leading: Icon(Icons.edit_note),
+                  title: Text('Requiere práctica'),
+                ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Justificación del análisis',
+                  style: tema.textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  analisis.justificacion,
+                  style: tema.textTheme.bodyMedium,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Estimación generada por IA. Puede variar según '
+                    'los conocimientos y el ritmo del estudiante.',
+                style: tema.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _indicadorIA(
+      BuildContext context,
+      String titulo,
+      String valor,
+      ) {
+    final tema = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          titulo,
+          style: tema.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          valor,
+          style: tema.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: tema.colorScheme.primary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatearTiempo(int minutos) {
+    final horas = minutos ~/ 60;
+    final restantes = minutos % 60;
+
+    if (horas == 0) {
+      return '$restantes min';
+    }
+
+    if (restantes == 0) {
+      return '$horas h';
+    }
+
+    return '$horas h $restantes min';
+  }
+
   List<Widget> _explicacion(BuildContext context) {
     final f = item.factores;
+    final analisis = item.tarea.analisisIA;
+
     final promedio = ((1 - f.rendimientoBajo) * 100).round();
 
-    // Las claves deben coincidir con las de CalculadorPrioridad (aportes).
     final detalle = <String, String>{
       'Fecha de entrega': textoVencimiento(f.diasRestantes),
       'Importancia': '${item.tarea.importancia} de 5',
       'Dificultad': '${item.tarea.dificultad} de 5',
-      'Rendimiento en la materia': 'promedio $promedio de 100',
+      'Rendimiento en la materia': 'Promedio $promedio de 100',
+      if (analisis != null)
+        'Análisis de IA':
+        'Complejidad ${analisis.complejidad}/5 · '
+            'Esfuerzo ${analisis.esfuerzo}/5',
     };
 
     return [
@@ -113,9 +313,29 @@ class TareaPriorizadaCard extends StatelessWidget {
           detalle: detalle[e.key] ?? '',
           porcentaje: item.puntaje > 0 ? e.value / item.puntaje : 0,
         ),
+      const SizedBox(height: 12),
+      const Divider(),
+      const SizedBox(height: 4),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          'Puntaje de prioridad: '
+              '${(item.puntaje * 100).toStringAsFixed(1)}/100',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        f.tieneAnalisisIA
+            ? 'Orden calculado mediante una regla híbrida '
+            'que combina factores académicos y análisis de IA.'
+            : 'Orden calculado mediante la regla tradicional '
+            'de priorización.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
       const SizedBox(height: 4),
       Text(
-        'Orden calculado con una regla provisional.',
+        'Los pesos de priorización son provisionales.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
     ];
@@ -144,8 +364,10 @@ class _FilaFactor extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(nombre, style: tema.bodyMedium)),
-              Text('${(porcentaje * 100).round()} % del puntaje',
-                  style: tema.bodySmall),
+              Text(
+                '${(porcentaje * 100).round()} % del puntaje',
+                style: tema.bodySmall,
+              ),
             ],
           ),
           Text(detalle, style: tema.bodySmall),

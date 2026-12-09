@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/foundation.dart';
 import 'firebase_options.dart';
 
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
@@ -19,6 +20,8 @@ import 'features/ prioritization/presentation/pages/lista_prioridades_page.dart'
 import 'features/ prioritization/presentation/providers/prioridades_provider.dart';
 import 'features/academic/presentation/pages/materias_page.dart';
 import 'features/academic/domain/entities/tarea.dart';
+import 'features/ prioritization/domain/repositories/analisis_tarea_repository.dart';
+import 'features/ prioritization/data/repositories/api_analisis_tarea_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +43,23 @@ class MyApp extends StatelessWidget {
         ),
         Provider<MateriaRepository>(create: (_) => FirestoreMateriaRepository()),
         Provider<TareaRepository>(create: (_) => FirestoreTareaRepository()),
+        Provider<AnalisisTareaRepository>(
+          create: (_) {
+            const urlConfigurada = String.fromEnvironment('API_BASE_URL');
+
+            final baseUrl = urlConfigurada.isNotEmpty
+                ? urlConfigurada
+                : kIsWeb
+                ? 'http://127.0.0.1:8000'
+                : defaultTargetPlatform == TargetPlatform.android
+                ? 'http://10.0.2.2:8000'
+                : 'http://127.0.0.1:8000';
+
+            return ApiAnalisisTareaRepository(
+              baseUrl: baseUrl,
+            );
+          },
+        ),
       ],
       child: MaterialApp(
         title: 'Flow Academic',
@@ -50,6 +70,7 @@ class MyApp extends StatelessWidget {
         ),
         home: const AuthGate(paginaPrincipal: _Sesion()),
       ),
+
     );
   }
 }
@@ -73,7 +94,21 @@ class _Sesion extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (c) => TareasProvider(
-              repositorio: c.read<TareaRepository>(), usuarioId: usuario.id),
+            repositorio: c.read<TareaRepository>(),
+            usuarioId: usuario.id,
+            analisisRepositorio: c.read<AnalisisTareaRepository>(),
+            obtenerNombreMateria: (id) {
+              final materias = c.read<MateriasProvider>().materias;
+
+              for (final materia in materias) {
+                if (materia.id == id) {
+                  return materia.nombre;
+                }
+              }
+
+              return 'Sin materia';
+            },
+          ),
         ),
         ChangeNotifierProvider(
           create: (c) => PrioridadesProvider(

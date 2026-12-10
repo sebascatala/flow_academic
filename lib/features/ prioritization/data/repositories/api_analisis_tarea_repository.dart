@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -9,9 +10,11 @@ class ApiAnalisisTareaRepository
     implements AnalisisTareaRepository {
 
   final String baseUrl;
+  final Future<String?> Function() obtenerToken;
 
   const ApiAnalisisTareaRepository({
     required this.baseUrl,
+    required this.obtenerToken,
   });
 
   @override
@@ -21,10 +24,19 @@ class ApiAnalisisTareaRepository
     required String materia,
   }) async {
 
+    final token = await obtenerToken();
+
+    if (token == null || token.isEmpty) {
+      throw Exception(
+        'No existe una sesión autenticada.',
+      );
+    }
+
     final respuesta = await http.post(
       Uri.parse('$baseUrl/analizar-tarea'),
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
       },
       body: jsonEncode({
         'titulo': titulo,
@@ -32,6 +44,12 @@ class ApiAnalisisTareaRepository
         'materia': materia,
       }),
     ).timeout(const Duration(seconds: 45));
+
+    if (respuesta.statusCode == 401) {
+      throw Exception(
+        'Sesión inválida o expirada.',
+      );
+    }
 
     if (respuesta.statusCode != 200) {
       throw Exception(

@@ -1,10 +1,12 @@
 import logging
 import traceback
+
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 
 from schemas.tarea_schema import TareaRequest, AnalisisTarea
 from services.gemini_service import analizar_tarea
+from security.firebase_auth import verificar_token
 
 
 app = FastAPI(
@@ -22,6 +24,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
 @app.get("/")
 def inicio():
     return {
@@ -33,7 +37,10 @@ def inicio():
     "/analizar-tarea",
     response_model=AnalisisTarea
 )
-def analizar(tarea: TareaRequest):
+def analizar(
+        tarea: TareaRequest,
+        usuario_id: str = Depends(verificar_token),
+):
 
     try:
         return analizar_tarea(tarea)

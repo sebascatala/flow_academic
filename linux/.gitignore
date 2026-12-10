@@ -1,1 +1,13 @@
 flutter/ephemeral
+# Credenciales privadas
+backend/credentials/
+backend/.env
+
+# Entornos virtuales
+backend/.venv/
+backend/.venv_backup/
+
+# Archivos generados por Python
+__pycache__/
+*.pyc
+.pytest_cache/

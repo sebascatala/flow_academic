@@ -46,3 +46,16 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+# Credenciales privadas
+backend/credentials/
+backend/.env
+calidad_ia/.env
+
+# Entornos virtuales
+backend/.venv/
+backend/.venv_backup/
+
+# Archivos generados por Python
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -22,7 +22,7 @@ import 'features/academic/presentation/pages/materias_page.dart';
 import 'features/academic/domain/entities/tarea.dart';
 import 'features/ prioritization/domain/repositories/analisis_tarea_repository.dart';
 import 'features/ prioritization/data/repositories/api_analisis_tarea_repository.dart';
-
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
@@ -57,6 +57,15 @@ class MyApp extends StatelessWidget {
 
             return ApiAnalisisTareaRepository(
               baseUrl: baseUrl,
+              obtenerToken: () async {
+                final usuario = FirebaseAuth.instance.currentUser;
+
+                if (usuario == null) {
+                  return null;
+                }
+
+                return await usuario.getIdToken();
+              },
             );
           },
         ),

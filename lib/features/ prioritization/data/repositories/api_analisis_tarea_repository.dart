@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../../../academic/domain/entities/analisis_tarea.dart';
 import '../../../academic/data/models/analisis_tarea_model.dart';
 import '../../domain/repositories/analisis_tarea_repository.dart';
+import '../../domain/exceptions/rate_limit_exception.dart';
 
 class ApiAnalisisTareaRepository
     implements AnalisisTareaRepository {
@@ -48,6 +49,19 @@ class ApiAnalisisTareaRepository
     if (respuesta.statusCode == 401) {
       throw Exception(
         'Sesión inválida o expirada.',
+      );
+    }
+
+    if (respuesta.statusCode == 429) {
+
+      final retryAfter = respuesta.headers['retry-after'];
+
+      final segundos = int.tryParse(
+        retryAfter?.trim() ?? '',
+      ) ?? 60;
+
+      throw RateLimitException(
+        segundosEspera: segundos > 0 ? segundos : 1,
       );
     }
 

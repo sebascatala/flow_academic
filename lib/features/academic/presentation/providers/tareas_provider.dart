@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../domain/entities/tarea.dart';
 import '../../domain/repositories/tarea_repository.dart';
 import 'package:flow_academic/features/ prioritization/domain/repositories/analisis_tarea_repository.dart';
+import 'package:flow_academic/features/ prioritization/domain/exceptions/rate_limit_exception.dart';
 
 class TareasProvider extends ChangeNotifier {
   TareasProvider({
@@ -39,7 +40,14 @@ class TareasProvider extends ChangeNotifier {
   bool _cargando = true;
   String? _error;
   bool _analizando = false;
+  Timer? _temporizadorRateLimit;
+  DateTime? _finBloqueoIA;
 
+  int _segundosEsperaIA = 0;
+
+  int get segundosEsperaIA => _segundosEsperaIA;
+
+  bool get iaBloqueada => _segundosEsperaIA > 0;
   bool get analizando => _analizando;
   final Set<String> _regenerando = {};
 
@@ -50,9 +58,57 @@ class TareasProvider extends ChangeNotifier {
   bool get cargando => _cargando;
   String? get error => _error;
 
+  void _activarRateLimit(int segundos) {
+    final nuevoFin = DateTime.now().add(
+      Duration(seconds: segundos > 0 ? segundos : 1),
+    );
+
+    if (_finBloqueoIA != null &&
+        _finBloqueoIA!.isAfter(nuevoFin)) {
+      return;
+    }
+
+    _temporizadorRateLimit?.cancel();
+    _finBloqueoIA = nuevoFin;
+
+    _actualizarTiempoEspera();
+
+    _temporizadorRateLimit = Timer.periodic(
+      const Duration(seconds: 1),
+          (_) => _actualizarTiempoEspera(),
+    );
+  }
+
+  void _actualizarTiempoEspera() {
+    final fin = _finBloqueoIA;
+
+    if (fin == null) return;
+
+    final milisegundos = fin
+        .difference(DateTime.now())
+        .inMilliseconds;
+
+    _segundosEsperaIA = milisegundos > 0
+        ? (milisegundos / 1000).ceil()
+        : 0;
+
+    if (_segundosEsperaIA == 0) {
+      _temporizadorRateLimit?.cancel();
+      _temporizadorRateLimit = null;
+      _finBloqueoIA = null;
+    }
+
+    notifyListeners();
+  }
+
+
   Future<Tarea> _analizarTarea(Tarea tarea) async {
     if (analisisRepositorio == null ||
         tarea.descripcion.trim().isEmpty) {
+      return tarea.conAnalisis(null);
+    }
+
+    if (iaBloqueada) {
       return tarea.conAnalisis(null);
     }
 
@@ -68,6 +124,11 @@ class TareasProvider extends ChangeNotifier {
       );
 
       return tarea.conAnalisis(analisis);
+
+    } on RateLimitException catch (e) {
+      _activarRateLimit(e.segundosEspera);
+
+      return tarea.conAnalisis(null);
 
     } catch (e, stackTrace) {
       debugPrint('ERROR IA: $e');
@@ -111,11 +172,20 @@ class TareasProvider extends ChangeNotifier {
     await repositorio.actualizar(usuarioId, actualizada);
   }
 
+
   Future<void> regenerarAnalisis(Tarea tarea) async {
     if (_regenerando.contains(tarea.id)) return;
 
+    if (iaBloqueada) {
+      throw RateLimitException(
+        segundosEspera: segundosEsperaIA,
+      );
+    }
+
     if (analisisRepositorio == null) {
-      throw StateError('El servicio de IA no está disponible.');
+      throw StateError(
+        'El servicio de IA no está disponible.',
+      );
     }
 
     if (tarea.descripcion.trim().isEmpty) {
@@ -137,12 +207,18 @@ class TareasProvider extends ChangeNotifier {
 
       final actualizada = tarea.conAnalisis(analisis);
 
-      await repositorio.actualizar(usuarioId, actualizada);
+      await repositorio.actualizar(
+        usuarioId,
+        actualizada,
+      );
+
+    } on RateLimitException catch (e) {
+      _activarRateLimit(e.segundosEspera);
+      rethrow;
 
     } catch (e, stackTrace) {
       debugPrint('ERROR AL REGENERAR IA: $e');
       debugPrintStack(stackTrace: stackTrace);
-
       rethrow;
 
     } finally {
@@ -150,6 +226,7 @@ class TareasProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
   Future<void> eliminar(String tareaId) =>
       repositorio.eliminar(usuarioId, tareaId);
 
@@ -158,6 +235,7 @@ class TareasProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _temporizadorRateLimit?.cancel();
     _sub.cancel();
     super.dispose();
   }

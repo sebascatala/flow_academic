@@ -10,6 +10,7 @@ String textoVencimiento(int dias) {
 }
 
 class TareaPriorizadaCard extends StatelessWidget {
+
   const TareaPriorizadaCard({
     super.key,
     required this.item,
@@ -18,6 +19,7 @@ class TareaPriorizadaCard extends StatelessWidget {
     required this.onEliminar,
     required this.onRegenerar,
     this.regenerando = false,
+    this.segundosEsperaIA = 0,
   });
 
   final TareaPriorizada item;
@@ -26,7 +28,9 @@ class TareaPriorizadaCard extends StatelessWidget {
   final VoidCallback onEliminar;
   final VoidCallback onRegenerar;
   final bool regenerando;
+  final int segundosEsperaIA;
 
+  bool get iaBloqueada => segundosEsperaIA > 0;
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
@@ -72,7 +76,8 @@ class TareaPriorizadaCard extends StatelessWidget {
                     ),
                     PopupMenuItem(
                       value: 'regenerar',
-                      enabled: t.descripcion.trim().isNotEmpty,
+                      enabled: t.descripcion.trim().isNotEmpty &&
+                          !iaBloqueada,
                       child: Text(
                         analisis == null
                             ? 'Generar análisis de IA'
@@ -128,6 +133,50 @@ class TareaPriorizadaCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _avisoRateLimit(BuildContext context) {
+    final tema = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.schedule,
+            color: tema.colorScheme.onTertiaryContainer,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Límite de solicitudes alcanzado',
+                  style: tema.textTheme.titleSmall?.copyWith(
+                    color: tema.colorScheme.onTertiaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Podrás solicitar otro análisis en '
+                      '$segundosEsperaIA segundos.',
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: tema.colorScheme.onTertiaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _sinAnalisisIA(BuildContext context) {
     final tema = Theme.of(context);
     final tieneDescripcion =
@@ -172,6 +221,18 @@ class TareaPriorizadaCard extends StatelessWidget {
               'Estimando la complejidad, el esfuerzo '
                   'y el tiempo necesario.',
             ),
+          ] else if (iaBloqueada) ...[
+            _avisoRateLimit(context),
+            const SizedBox(height: 12),
+            Center(
+              child: FilledButton.icon(
+                onPressed: null,
+                icon: const Icon(Icons.schedule),
+                label: Text(
+                  'Reintentar en $segundosEsperaIA s',
+                ),
+              ),
+            ),
           ] else ...[
             Text(
               tieneDescripcion
@@ -184,7 +245,7 @@ class TareaPriorizadaCard extends StatelessWidget {
             const SizedBox(height: 12),
             Center(
               child: FilledButton.icon(
-                onPressed: tieneDescripcion
+                onPressed: tieneDescripcion && !iaBloqueada
                     ? onRegenerar
                     : null,
                 icon: const Icon(Icons.auto_awesome),
@@ -341,6 +402,19 @@ class TareaPriorizadaCard extends StatelessWidget {
                 style: tema.textTheme.bodySmall,
               ),
             ),
+          ] else if (iaBloqueada) ...[
+            const SizedBox(height: 8),
+            _avisoRateLimit(context),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: null,
+                icon: const Icon(Icons.schedule),
+                label: Text(
+                  'Reintentar en $segundosEsperaIA s',
+                ),
+              ),
+            ),
           ] else
             Center(
               child: TextButton.icon(
@@ -351,6 +425,7 @@ class TareaPriorizadaCard extends StatelessWidget {
                 label: const Text('Regenerar análisis'),
               ),
             ),
+
         ],
       ),
     );

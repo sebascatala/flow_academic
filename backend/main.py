@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Depends
 from schemas.tarea_schema import TareaRequest, AnalisisTarea
 from services.gemini_service import analizar_tarea
 from security.firebase_auth import verificar_token
-
+from security.rate_limiter import rate_limiter
 
 app = FastAPI(
     title="FlowAcademic API",
@@ -23,6 +23,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],
 )
 
 
@@ -33,6 +34,7 @@ def inicio():
     }
 
 
+
 @app.post(
     "/analizar-tarea",
     response_model=AnalisisTarea
@@ -41,6 +43,9 @@ def analizar(
         tarea: TareaRequest,
         usuario_id: str = Depends(verificar_token),
 ):
+
+    # Verificar el limite de solicitudes del usuario
+    rate_limiter.verificar(usuario_id)
 
     try:
         return analizar_tarea(tarea)

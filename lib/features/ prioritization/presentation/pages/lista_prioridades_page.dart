@@ -23,11 +23,12 @@ class ListaPrioridadesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<PrioridadesProvider>();
+    final tareas = context.watch<TareasProvider>();
     final vacio = !p.cargando && p.error == null && p.prioridades.isEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(titulo), actions: acciones),
-      body: _cuerpo(context, p, vacio),
+      body: _cuerpo(context, p, tareas, vacio),
       floatingActionButton: vacio
           ? null
           : FloatingActionButton.extended(
@@ -38,7 +39,7 @@ class ListaPrioridadesPage extends StatelessWidget {
     );
   }
 
-  Widget _cuerpo(BuildContext context, PrioridadesProvider p, bool vacio) {
+  Widget _cuerpo(BuildContext context, PrioridadesProvider p, TareasProvider tareas, bool vacio) {
     if (p.cargando) return const Center(child: CircularProgressIndicator());
     if (p.error != null) {
       return Center(
@@ -61,9 +62,43 @@ class ListaPrioridadesPage extends StatelessWidget {
           onCompletar: () => _completar(context, p, item),
           onEditar: () => onEditar(item.tarea),
           onEliminar: () => _eliminar(context, item),
+          onRegenerar: () => _regenerar(context, item),
+          regenerando: tareas.estaRegenerando(item.tarea.id),
         );
       },
     );
+  }
+  Future<void> _regenerar(
+      BuildContext context,
+      TareaPriorizada item,
+      ) async {
+      final tareas = context.read<TareasProvider>();
+      final mensajero = ScaffoldMessenger.of(context);
+
+    try {
+      await tareas.regenerarAnalisis(item.tarea);
+
+      if (!mensajero.mounted) return;
+
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Análisis de IA actualizado correctamente.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mensajero.mounted) return;
+
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No se pudo generar el análisis de IA. '
+            'Intenta nuevamente.',
+          ),
+        ),
+      );
+    }
   }
   Future<void> _eliminar(
       BuildContext context,

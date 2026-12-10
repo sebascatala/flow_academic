@@ -38,7 +38,14 @@ class TareasProvider extends ChangeNotifier {
   List<Tarea> _tareas = [];
   bool _cargando = true;
   String? _error;
+  bool _analizando = false;
 
+  bool get analizando => _analizando;
+  final Set<String> _regenerando = {};
+
+  bool estaRegenerando(String tareaId) {
+    return _regenerando.contains(tareaId);
+  }
   List<Tarea> get tareas => _tareas;
   bool get cargando => _cargando;
   String? get error => _error;
@@ -48,6 +55,9 @@ class TareasProvider extends ChangeNotifier {
         tarea.descripcion.trim().isEmpty) {
       return tarea.conAnalisis(null);
     }
+
+    _analizando = true;
+    notifyListeners();
 
     try {
       final analisis = await analisisRepositorio!.analizar(
@@ -60,11 +70,15 @@ class TareasProvider extends ChangeNotifier {
       return tarea.conAnalisis(analisis);
 
     } catch (e, stackTrace) {
-        debugPrint('ERROR IA: $e');
-        debugPrintStack(stackTrace: stackTrace);
+      debugPrint('ERROR IA: $e');
+      debugPrintStack(stackTrace: stackTrace);
 
-        return tarea.conAnalisis(null);
-      }
+      return tarea.conAnalisis(null);
+
+    } finally {
+      _analizando = false;
+      notifyListeners();
+    }
   }
 
   Future<void> crear(Tarea tarea) async {
@@ -97,6 +111,45 @@ class TareasProvider extends ChangeNotifier {
     await repositorio.actualizar(usuarioId, actualizada);
   }
 
+  Future<void> regenerarAnalisis(Tarea tarea) async {
+    if (_regenerando.contains(tarea.id)) return;
+
+    if (analisisRepositorio == null) {
+      throw StateError('El servicio de IA no está disponible.');
+    }
+
+    if (tarea.descripcion.trim().isEmpty) {
+      throw StateError(
+        'La tarea necesita una descripción para ser analizada.',
+      );
+    }
+
+    _regenerando.add(tarea.id);
+    notifyListeners();
+
+    try {
+      final analisis = await analisisRepositorio!.analizar(
+        titulo: tarea.titulo,
+        descripcion: tarea.descripcion,
+        materia: obtenerNombreMateria?.call(tarea.materiaId)
+            ?? 'Sin materia',
+      );
+
+      final actualizada = tarea.conAnalisis(analisis);
+
+      await repositorio.actualizar(usuarioId, actualizada);
+
+    } catch (e, stackTrace) {
+      debugPrint('ERROR AL REGENERAR IA: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      rethrow;
+
+    } finally {
+      _regenerando.remove(tarea.id);
+      notifyListeners();
+    }
+  }
   Future<void> eliminar(String tareaId) =>
       repositorio.eliminar(usuarioId, tareaId);
 

@@ -16,12 +16,16 @@ class TareaPriorizadaCard extends StatelessWidget {
     required this.onCompletar,
     required this.onEditar,
     required this.onEliminar,
+    required this.onRegenerar,
+    this.regenerando = false,
   });
 
   final TareaPriorizada item;
   final VoidCallback onCompletar;
   final VoidCallback onEditar;
   final VoidCallback onEliminar;
+  final VoidCallback onRegenerar;
+  final bool regenerando;
 
   @override
   Widget build(BuildContext context) {
@@ -51,19 +55,31 @@ class TareaPriorizadaCard extends StatelessWidget {
                 const Spacer(),
                 PopupMenuButton<String>(
                   tooltip: 'Más opciones',
+                  enabled: !regenerando,
                   onSelected: (accion) {
                     if (accion == 'editar') {
                       onEditar();
                     } else if (accion == 'eliminar') {
                       onEliminar();
+                    } else if (accion == 'regenerar') {
+                      onRegenerar();
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
                       value: 'editar',
                       child: Text('Editar'),
                     ),
                     PopupMenuItem(
+                      value: 'regenerar',
+                      enabled: t.descripcion.trim().isNotEmpty,
+                      child: Text(
+                        analisis == null
+                            ? 'Generar análisis de IA'
+                            : 'Regenerar análisis de IA',
+                      ),
+                    ),
+                    const PopupMenuItem(
                       value: 'eliminar',
                       child: Text('Eliminar'),
                     ),
@@ -83,11 +99,14 @@ class TareaPriorizadaCard extends StatelessWidget {
               'Dificultad ${t.dificultad}/5 · Importancia ${t.importancia}/5',
               style: tema.textTheme.bodySmall,
             ),
-            if (analisis != null) ...[
-              const SizedBox(height: 12),
-              _analisisIA(context),
-              const SizedBox(height: 8),
-            ],
+            const SizedBox(height: 12),
+
+            if (analisis != null)
+              _analisisIA(context)
+            else
+              _sinAnalisisIA(context),
+
+            const SizedBox(height: 8),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -99,7 +118,7 @@ class TareaPriorizadaCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
-                onPressed: onCompletar,
+                onPressed: regenerando ? null : onCompletar,
                 icon: const Icon(Icons.check),
                 label: const Text('Marcar como completada'),
               ),
@@ -109,7 +128,74 @@ class TareaPriorizadaCard extends StatelessWidget {
       ),
     );
   }
+  Widget _sinAnalisisIA(BuildContext context) {
+    final tema = Theme.of(context);
+    final tieneDescripcion =
+        item.tarea.descripcion.trim().isNotEmpty;
 
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: tema.colorScheme.outlineVariant,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.auto_awesome,
+                color: tema.colorScheme.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  regenerando
+                      ? 'Analizando tarea...'
+                      : 'Análisis de IA no disponible',
+                  style: tema.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          if (regenerando) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 12),
+            const Text(
+              'Estimando la complejidad, el esfuerzo '
+                  'y el tiempo necesario.',
+            ),
+          ] else ...[
+            Text(
+              tieneDescripcion
+                  ? 'Genera un análisis para obtener una '
+                  'estimación de complejidad, esfuerzo y tiempo.'
+                  : 'Agrega una descripción a la tarea '
+                  'para generar un análisis de IA.',
+              style: tema.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: FilledButton.icon(
+                onPressed: tieneDescripcion
+                    ? onRegenerar
+                    : null,
+                icon: const Icon(Icons.auto_awesome),
+                label: const Text('Generar análisis de IA'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
   Widget _analisisIA(BuildContext context) {
     final analisis = item.tarea.analisisIA!;
     final tema = Theme.of(context);
@@ -243,6 +329,28 @@ class TareaPriorizadaCard extends StatelessWidget {
               ),
             ],
           ),
+          const Divider(),
+
+          if (regenerando) ...[
+            const SizedBox(height: 8),
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            Center(
+              child: Text(
+                'Regenerando análisis de IA...',
+                style: tema.textTheme.bodySmall,
+              ),
+            ),
+          ] else
+            Center(
+              child: TextButton.icon(
+                onPressed: item.tarea.descripcion.trim().isNotEmpty
+                    ? onRegenerar
+                    : null,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Regenerar análisis'),
+              ),
+            ),
         ],
       ),
     );

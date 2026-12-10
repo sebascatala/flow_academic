@@ -10,7 +10,7 @@ from services.gemini_service import analizar_tarea
 app = FastAPI(
     title="FlowAcademic API",
     description="Servicios de inteligencia artificial",
-    version="1 .0.0",
+    version="1.0.0",
 )
 
 logger = logging.getLogger(__name__)

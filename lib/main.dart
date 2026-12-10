@@ -143,13 +143,17 @@ class _Inicio extends StatelessWidget {
   Future<void> _editarTarea(BuildContext context, Tarea tarea) {
     final materias = context.read<MateriasProvider>().materias;
     final tareas = context.read<TareasProvider>();
+
     return Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => TareaFormPage(
-          materias: materias,
-          tareaInicial: tarea,
-          onGuardar: tareas.actualizar,
+        builder: (_) => ChangeNotifierProvider.value(
+          value: tareas,
+          child: TareaFormPage(
+            materias: materias,
+            tareaInicial: tarea,
+            onGuardar: tareas.actualizar,
+          ),
         ),
       ),
     );
@@ -172,12 +176,15 @@ class _Inicio extends StatelessWidget {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => TareaFormPage(
-          materias: materias,
-          onGuardar: (t) async {
-            await tareas.crear(t);
-            idCreada = t.id;
-          },
+        builder: (_) => ChangeNotifierProvider.value(
+          value: tareas,
+          child: TareaFormPage(
+            materias: materias,
+            onGuardar: (t) async {
+              await tareas.crear(t);
+              idCreada = t.id;
+            },
+          ),
         ),
       ),
     );

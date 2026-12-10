@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/materia.dart';
 import '../../domain/entities/tarea.dart';
 import '../../domain/validadores_tarea.dart';
+import 'package:provider/provider.dart';
+import '../providers/tareas_provider.dart';
 
 class TareaFormPage extends StatefulWidget {
   const TareaFormPage({
@@ -128,10 +130,62 @@ class _TareaFormPageState extends State<TareaFormPage> {
       if (mounted) setState(() => _guardando = false);
     }
   }
+  Widget _indicadorProcesamiento(
+      BuildContext context,
+      bool analizando,
+      ) {
+    final colores = Theme.of(context).colorScheme;
 
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colores.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            analizando ? Icons.auto_awesome : Icons.cloud_upload,
+            size: 32,
+            color: colores.onPrimaryContainer,
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            analizando
+                ? 'Analizando tarea con inteligencia artificial...'
+                : 'Guardando tarea...',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: colores.onPrimaryContainer,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          const LinearProgressIndicator(),
+
+          const SizedBox(height: 12),
+
+          Text(
+            analizando
+                ? 'Estimando la complejidad, el esfuerzo y el tiempo necesario.'
+                : 'Almacenando la información de tu tarea.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: colores.onPrimaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     final sinMaterias = widget.materias.isEmpty;
+    final analizando = context.watch<TareasProvider>().analizando;
     return Scaffold(
       appBar: AppBar(title: Text(_editando ? 'Editar tarea' : 'Nueva tarea')),
       body: Padding(
@@ -220,6 +274,10 @@ class _TareaFormPageState extends State<TareaFormPage> {
                     style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ],
               const SizedBox(height: 24),
+              if (_guardando) ...[
+                _indicadorProcesamiento(context, analizando),
+                const SizedBox(height: 16),
+              ],
               FilledButton.icon(
                 onPressed: (_guardando || sinMaterias) ? null : _guardar,
                 icon: _guardando
@@ -228,7 +286,11 @@ class _TareaFormPageState extends State<TareaFormPage> {
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.save),
-                label: Text(_editando ? 'Guardar cambios' : 'Guardar tarea'),
+                label: Text(
+                  _guardando
+                      ? (analizando ? 'Analizando...' : 'Guardando...')
+                      : (_editando ? 'Guardar cambios' : 'Guardar tarea'),
+                ),
                 style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14)),
               ),

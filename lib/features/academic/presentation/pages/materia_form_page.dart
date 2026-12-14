@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/materia.dart';
 import 'package:flow_academic/features/academic/domain/validadores_materia.dart';
 

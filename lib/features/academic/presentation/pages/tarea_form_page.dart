@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/materia.dart';
 import '../../domain/entities/tarea.dart';
 import '../../domain/validadores_tarea.dart';
@@ -208,7 +208,7 @@ class _TareaFormPageState extends State<TareaFormPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<Materia>(
-                value: _materia,
+                initialValue: _materia,
                 decoration: const InputDecoration(
                     labelText: 'Materia', border: OutlineInputBorder()),
                 items: widget.materias
@@ -239,7 +239,7 @@ class _TareaFormPageState extends State<TareaFormPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<int>(
-                value: _dificultad,
+                initialValue: _dificultad,
                 hint: const Text('Elige una dificultad'),
                 decoration: const InputDecoration(
                     labelText: 'Dificultad (1 a 5)', border: OutlineInputBorder()),
@@ -251,7 +251,7 @@ class _TareaFormPageState extends State<TareaFormPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<int>(
-                value: _importancia,
+                initialValue: _importancia,
                 hint: const Text('Elige una importancia'),
                 decoration: const InputDecoration(
                     labelText: 'Importancia (1 a 5)', border: OutlineInputBorder()),

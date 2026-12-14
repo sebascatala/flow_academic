@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flow_academic/features/ prioritization/domain/entities/tarea_priorizada.dart';
 
 String textoVencimiento(int dias) {
@@ -20,6 +20,7 @@ class TareaPriorizadaCard extends StatelessWidget {
     required this.onRegenerar,
     this.regenerando = false,
     this.segundosEsperaIA = 0,
+    this.servidorOcupadoIA = false,
   });
 
   final TareaPriorizada item;
@@ -29,6 +30,7 @@ class TareaPriorizadaCard extends StatelessWidget {
   final VoidCallback onRegenerar;
   final bool regenerando;
   final int segundosEsperaIA;
+  final bool servidorOcupadoIA;
 
   bool get iaBloqueada => segundosEsperaIA > 0;
   @override
@@ -137,6 +139,16 @@ class TareaPriorizadaCard extends StatelessWidget {
   Widget _avisoRateLimit(BuildContext context) {
     final tema = Theme.of(context);
 
+    final titulo = servidorOcupadoIA
+        ? 'Servidor temporalmente ocupado'
+        : 'Límite de solicitudes alcanzado';
+
+    final mensaje = servidorOcupadoIA
+        ? 'Hay demasiados análisis en curso. '
+        'Intenta nuevamente en $segundosEsperaIA segundos.'
+        : 'Podrás solicitar otro análisis en '
+        '$segundosEsperaIA segundos.';
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -147,7 +159,9 @@ class TareaPriorizadaCard extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.schedule,
+            servidorOcupadoIA
+                ? Icons.cloud_queue
+                : Icons.schedule,
             color: tema.colorScheme.onTertiaryContainer,
           ),
           const SizedBox(width: 12),
@@ -156,15 +170,14 @@ class TareaPriorizadaCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Límite de solicitudes alcanzado',
+                  titulo,
                   style: tema.textTheme.titleSmall?.copyWith(
                     color: tema.colorScheme.onTertiaryContainer,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Podrás solicitar otro análisis en '
-                      '$segundosEsperaIA segundos.',
+                  mensaje,
                   style: tema.textTheme.bodySmall?.copyWith(
                     color: tema.colorScheme.onTertiaryContainer,
                   ),
@@ -176,7 +189,6 @@ class TareaPriorizadaCard extends StatelessWidget {
       ),
     );
   }
-
   Widget _sinAnalisisIA(BuildContext context) {
     final tema = Theme.of(context);
     final tieneDescripcion =
@@ -264,10 +276,10 @@ class TareaPriorizadaCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: tema.colorScheme.primaryContainer.withOpacity(0.35),
+        color: tema.colorScheme.primaryContainer.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: tema.colorScheme.primary.withOpacity(0.15),
+          color: tema.colorScheme.primary.withValues(alpha: 0.15),
         ),
       ),
       child: Column(

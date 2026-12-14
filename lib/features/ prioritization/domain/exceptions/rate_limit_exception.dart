@@ -1,14 +1,13 @@
+import 'ia_exception.dart';
 
-class RateLimitException implements Exception {
+class RateLimitException extends IAException {
   final int segundosEspera;
 
   const RateLimitException({
     required this.segundosEspera,
-  });
-
-  @override
-  String toString() {
-    return 'Límite de solicitudes alcanzado. '
-        'Intenta nuevamente en $segundosEspera segundos.';
-  }
+  }) : super(
+    codigo: 'IA_RATE_LIMIT',
+    mensaje: 'Límite de solicitudes alcanzado. '
+        'Intenta nuevamente en $segundosEspera segundos.',
+  );
 }

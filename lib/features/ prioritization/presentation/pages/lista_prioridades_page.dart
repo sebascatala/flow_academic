@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:flow_academic/features/ prioritization/domain/entities/tarea_priorizada.dart';
 import '../providers/prioridades_provider.dart';
 import '../widgets/tarea_priorizada_card.dart';
 import 'package:flow_academic/features/academic/domain/entities/tarea.dart';
 import 'package:flow_academic/features/academic/presentation/providers/tareas_provider.dart';
-import '../../domain/exceptions/rate_limit_exception.dart';
+import '../../domain/exceptions/ia_exception.dart';
 
 class ListaPrioridadesPage extends StatelessWidget {
   const ListaPrioridadesPage({
@@ -40,7 +40,6 @@ class ListaPrioridadesPage extends StatelessWidget {
     );
   }
 
-
   Future<void> _regenerar(
       BuildContext context,
       TareaPriorizada item,
@@ -61,15 +60,12 @@ class ListaPrioridadesPage extends StatelessWidget {
         ),
       );
 
-    } on RateLimitException catch (e) {
+    } on IAException catch (e) {
       if (!mensajero.mounted) return;
 
       mensajero.showSnackBar(
         SnackBar(
-          content: Text(
-            'Límite de solicitudes alcanzado. '
-                'Espera ${e.segundosEspera} segundos.',
-          ),
+          content: Text(e.mensaje),
         ),
       );
 
@@ -79,7 +75,7 @@ class ListaPrioridadesPage extends StatelessWidget {
       mensajero.showSnackBar(
         const SnackBar(
           content: Text(
-            'No se pudo generar el análisis de IA. '
+            'No se pudo actualizar el análisis de IA. '
                 'Intenta nuevamente.',
           ),
         ),
@@ -114,6 +110,7 @@ class ListaPrioridadesPage extends StatelessWidget {
           onRegenerar: () => _regenerar(context, item),
           regenerando: tareas.estaRegenerando(item.tarea.id),
           segundosEsperaIA: tareas.segundosEsperaIA,
+          servidorOcupadoIA: tareas.servidorOcupadoIA,
         );
 
       },

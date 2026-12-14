@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
@@ -10,7 +10,6 @@ import 'features/auth/presentation/pages/auth_gate.dart';
 
 import 'features/academic/data/repositories/firestore_materia_repository.dart';
 import 'features/academic/data/repositories/firestore_tarea_repository.dart';
-import 'features/academic/domain/entities/materia.dart';
 import 'features/academic/domain/repositories/materia_repository.dart';
 import 'features/academic/domain/repositories/tarea_repository.dart';
 import 'features/academic/presentation/pages/tarea_form_page.dart';
@@ -23,6 +22,9 @@ import 'features/academic/domain/entities/tarea.dart';
 import 'features/ prioritization/domain/repositories/analisis_tarea_repository.dart';
 import 'features/ prioritization/data/repositories/api_analisis_tarea_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'features/auth/domain/repositories/auth_repository.dart';
+
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
@@ -32,21 +34,45 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final AuthRepository? authRepository;
+  final MateriaRepository? materiaRepository;
+  final TareaRepository? tareaRepository;
+  final AnalisisTareaRepository? analisisTareaRepository;
+
+  const MyApp({
+    super.key,
+    this.authRepository,
+    this.materiaRepository,
+    this.tareaRepository,
+    this.analisisTareaRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => AuthProvider(authRepository: FirebaseAuthRepository()),
+          create: (_) => AuthProvider(
+            authRepository:
+            authRepository ?? FirebaseAuthRepository(),
+          ),
         ),
-        Provider<MateriaRepository>(create: (_) => FirestoreMateriaRepository()),
-        Provider<TareaRepository>(create: (_) => FirestoreTareaRepository()),
+        Provider<MateriaRepository>(
+          create: (_) =>
+          materiaRepository ?? FirestoreMateriaRepository(),
+        ),
+        Provider<TareaRepository>(
+          create: (_) =>
+          tareaRepository ?? FirestoreTareaRepository(),
+        ),
         Provider<AnalisisTareaRepository>(
           create: (_) {
-            const urlConfigurada = String.fromEnvironment('API_BASE_URL');
+            if (analisisTareaRepository != null) {
+              return analisisTareaRepository!;
+            }
 
+            const urlConfigurada =
+            String.fromEnvironment('API_BASE_URL');
             final baseUrl = urlConfigurada.isNotEmpty
                 ? urlConfigurada
                 : kIsWeb
@@ -84,7 +110,6 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Crea los providers de datos para el usuario con sesión iniciada.
 /// Crea los providers de datos para el usuario con sesión iniciada.
 class _Sesion extends StatelessWidget {
   const _Sesion();
@@ -225,68 +250,6 @@ class _Inicio extends StatelessWidget {
           onPressed: () => context.read<AuthProvider>().signOut(),
         ),
       ],
-    );
-  }
-}
-class _InicioTemporal extends StatelessWidget {
-  const _InicioTemporal();
-
-  Future<void> _cargarDatosDePrueba(BuildContext context) async {
-    final materias = context.read<MateriasProvider>();
-    await materias.crear(const Materia(
-        id: 'cal', nombre: 'Cálculo II', codigo: 'MAT-201',
-        docente: 'Docente', creditos: 5, promedio: 40));
-    await materias.crear(const Materia(
-        id: 'his', nombre: 'Historia', codigo: 'HUM-101',
-        docente: 'Docente', creditos: 3, promedio: 90));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final usuario = context.watch<AuthProvider>().usuario;
-    final materias = context.watch<MateriasProvider>();
-    final tareas = context.watch<TareasProvider>();
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Hola, ${usuario?.nombre ?? ''}'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => context.read<AuthProvider>().signOut(),
-          ),
-        ],
-      ),
-      body: ListView(
-        children: [
-          ListTile(
-            title: Text(
-                '${materias.materias.length} materias · ${tareas.tareas.length} tareas'),
-          ),
-          TextButton(
-            onPressed: () => _cargarDatosDePrueba(context),
-            child: const Text('Cargar materias de prueba'),
-          ),
-          for (final t in tareas.tareas)
-            ListTile(
-              title: Text(t.titulo),
-              subtitle: Text('${t.materiaId} · ${t.estado.name}'),
-            ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva tarea'),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => TareaFormPage(
-              materias: materias.materias,
-              onGuardar: tareas.crear,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -1,5 +1,4 @@
 import logging
-import traceback
 
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException, Depends
@@ -9,6 +8,21 @@ from services.gemini_service import analizar_tarea
 from security.firebase_auth import verificar_token
 from security.rate_limiter import rate_limiter
 
+from security.concurrency_limiter import (
+    concurrency_limiter,
+    ConcurrencyLimitError,
+)
+
+from services.ia_exceptions import (
+    IAError,
+    IATimeoutError,
+    IANoDisponibleError,
+    IACuotaAgotadaError,
+    IARespuestaInvalidaError,
+    IAConfiguracionError,
+)
+
+
 app = FastAPI(
     title="FlowAcademic API",
     description="Servicios de inteligencia artificial",
@@ -16,6 +30,7 @@ app = FastAPI(
 )
 
 logger = logging.getLogger(__name__)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -27,6 +42,15 @@ app.add_middleware(
 )
 
 
+CODIGOS_HTTP_IA = {
+    IATimeoutError: 504,
+    IANoDisponibleError: 503,
+    IACuotaAgotadaError: 503,
+    IARespuestaInvalidaError: 502,
+    IAConfiguracionError: 500,
+}
+
+
 @app.get("/")
 def inicio():
     return {
@@ -34,27 +58,71 @@ def inicio():
     }
 
 
-
 @app.post(
     "/analizar-tarea",
-    response_model=AnalisisTarea
+    response_model=AnalisisTarea,
 )
 def analizar(
         tarea: TareaRequest,
         usuario_id: str = Depends(verificar_token),
 ):
 
-    # Verificar el limite de solicitudes del usuario
     rate_limiter.verificar(usuario_id)
 
     try:
-        return analizar_tarea(tarea)
 
-    except Exception:
-        logger.error("Fallo el analisis de la tarea")
-        traceback.print_exc()
+        with concurrency_limiter.adquirir():
+
+            return analizar_tarea(tarea)
+
+    except ConcurrencyLimitError as error:
+
+        logger.warning(
+            "Limite de concurrencia alcanzado"
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "codigo": "IA_SERVIDOR_OCUPADO",
+                "mensaje": (
+                    "El servicio de IA está ocupado. "
+                    "Intenta nuevamente en unos segundos."
+                ),
+            },
+            headers={
+                "Retry-After": "5",
+            },
+        ) from error
+
+    except IAError as error:
+
+        codigo_http = CODIGOS_HTTP_IA.get(
+            type(error),
+            502,
+        )
+
+        logger.warning(
+            "Error del servicio de IA. Codigo: %s",
+            error.codigo,
+        )
+
+        raise HTTPException(
+            status_code=codigo_http,
+            detail={
+                "codigo": error.codigo,
+                "mensaje": error.mensaje,
+            },
+        ) from error
+
+    except Exception as error:
+
+        logger.error(
+            "Error inesperado durante el analisis. Tipo: %s",
+            type(error).__name__,
+        )
 
         raise HTTPException(
             status_code=502,
-            detail="No se pudo analizar la tarea"
-        )
+            detail="No se pudo analizar la tarea",
+        ) from error

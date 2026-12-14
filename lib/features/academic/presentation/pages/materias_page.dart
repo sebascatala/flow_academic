@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:flow_academic/core/widgets/confirmar_dialogo.dart';
 import '../../domain/entities/materia.dart';
@@ -114,7 +114,7 @@ class MateriasPage extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 88),
       itemCount: p.materias.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, i) {
         final m = p.materias[i];
         final detalle = [

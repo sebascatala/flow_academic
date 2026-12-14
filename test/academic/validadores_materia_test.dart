@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flow_academic/features/academic/domain/validadores_tarea.dart';
 import 'package:flow_academic/features/academic/domain/validadores_materia.dart';
 
 void main() {

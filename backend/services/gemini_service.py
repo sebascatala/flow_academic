@@ -1,16 +1,101 @@
 import os
+import time
+import logging
 
 from pathlib import Path
 from dotenv import load_dotenv
+import httpx
 from google import genai
-from google.genai import types
+from google.genai import types, errors
+from pydantic import ValidationError
 
 from schemas.tarea_schema import TareaRequest, AnalisisTarea
+
+from services.ia_exceptions import (
+    IAError,
+    IATimeoutError,
+    IANoDisponibleError,
+    IACuotaAgotadaError,
+    IARespuestaInvalidaError,
+    IAConfiguracionError,
+)
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
+
+logger = logging.getLogger(__name__)
+
+TIMEOUT_MS = 15000
+MAX_INTENTOS = 2
+ESPERA_REINTENTO = 1
+
+CODIGOS_REINTENTABLES = {
+    500,
+    502,
+    503,
+    504,
+}
+
+
+def es_error_temporal(error: Exception) -> bool:
+
+    if isinstance(
+            error,
+            (
+                    TimeoutError,
+                    ConnectionError,
+                    httpx.TimeoutException,
+                    httpx.NetworkError,
+            ),
+    ):
+        return True
+
+    if isinstance(error, errors.APIError):
+        return error.code in CODIGOS_REINTENTABLES
+
+    return False
+
+
+def clasificar_error(error: Exception) -> IAError:
+
+    if isinstance(error, IAError):
+        return error
+
+    if isinstance(
+            error,
+            (TimeoutError, httpx.TimeoutException),
+    ):
+        return IATimeoutError()
+
+    if isinstance(
+            error,
+            (ConnectionError, httpx.NetworkError),
+    ):
+        return IANoDisponibleError()
+
+    if isinstance(error, ValidationError):
+        return IARespuestaInvalidaError()
+
+    if isinstance(error, errors.APIError):
+
+        if error.code == 429:
+            return IACuotaAgotadaError()
+
+        if error.code == 504:
+            return IATimeoutError()
+
+        if error.code in {401, 403, 404}:
+            return IAConfiguracionError()
+
+        if error.code in CODIGOS_REINTENTABLES:
+            return IANoDisponibleError()
+
+        if error.code == 400:
+            return IAConfiguracionError()
+
+    return IAError()
 
 
 def analizar_tarea(tarea: TareaRequest) -> AnalisisTarea:
@@ -19,9 +104,17 @@ def analizar_tarea(tarea: TareaRequest) -> AnalisisTarea:
     modelo = os.getenv("GEMINI_MODEL")
 
     if not api_key or not modelo:
-        raise RuntimeError("Configuracion de Gemini incompleta")
+        raise IAConfiguracionError()
 
-    cliente = genai.Client(api_key=api_key)
+    cliente = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(
+            timeout=TIMEOUT_MS,
+            retry_options=types.HttpRetryOptions(
+                attempts=1,
+            ),
+        ),
+    )
 
     instrucciones = """
     Eres un asistente academico de FlowAcademic.
@@ -39,23 +132,63 @@ def analizar_tarea(tarea: TareaRequest) -> AnalisisTarea:
     """
 
     try:
-        respuesta = cliente.models.generate_content(
-            model=modelo,
-            contents=tarea.model_dump_json(),
-            config=types.GenerateContentConfig(
-                system_instruction=instrucciones,
-                temperature=0.1,
-                response_mime_type="application/json",
-                response_schema=AnalisisTarea,
-            ),
-        )
 
-        if not respuesta.text:
-            raise RuntimeError("Gemini no devolvio contenido")
+        for intento in range(1, MAX_INTENTOS + 1):
 
-        return AnalisisTarea.model_validate_json(
-            respuesta.text
-        )
+            try:
+
+                respuesta = cliente.models.generate_content(
+                    model=modelo,
+                    contents=tarea.model_dump_json(),
+                    config=types.GenerateContentConfig(
+                        system_instruction=instrucciones,
+                        temperature=0.1,
+                        response_mime_type="application/json",
+                        response_schema=AnalisisTarea,
+                    ),
+                )
+
+                if not respuesta.text:
+                    raise IARespuestaInvalidaError()
+
+                return AnalisisTarea.model_validate_json(
+                    respuesta.text
+                )
+
+            except Exception as error:
+
+                puede_reintentar = (
+                        es_error_temporal(error)
+                        and intento < MAX_INTENTOS
+                )
+
+                if not puede_reintentar:
+
+                    logger.error(
+                        "Fallo definitivo de Gemini. "
+                        "Intento: %s. Tipo: %s",
+                        intento,
+                        type(error).__name__,
+                    )
+
+                    error_clasificado = clasificar_error(error)
+
+                    if error_clasificado is error:
+                        raise
+
+                    raise error_clasificado from error
+
+                logger.warning(
+                    "Error temporal de Gemini. "
+                    "Intento: %s/%s. Tipo: %s",
+                    intento,
+                    MAX_INTENTOS,
+                    type(error).__name__,
+                )
+
+                time.sleep(ESPERA_REINTENTO)
+
+        raise IANoDisponibleError()
 
     finally:
         cliente.close()

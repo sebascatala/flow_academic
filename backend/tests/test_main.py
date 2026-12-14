@@ -8,9 +8,21 @@ from main import app
 from schemas.tarea_schema import AnalisisTarea
 from security.firebase_auth import verificar_token
 
+from services.ia_exceptions import (
+    IAError,
+    IATimeoutError,
+    IANoDisponibleError,
+    IACuotaAgotadaError,
+    IARespuestaInvalidaError,
+    IAConfiguracionError,
+)
 
 client = TestClient(app)
 
+@pytest.fixture(autouse=True)
+def aislar_rate_limiter():
+    with patch("main.rate_limiter.verificar"):
+        yield
 
 @pytest.fixture
 def cliente_autenticado():
@@ -326,3 +338,143 @@ def test_servicio_autenticacion_no_disponible(tarea_valida):
         }
 
         analizar.assert_not_called()
+# PRUEBAS DE INTEGRACION DE EXCEPCIONES DE IA
+
+
+@pytest.mark.parametrize(
+    "tipo_error, codigo_http, codigo_ia, mensaje",
+    [
+        (
+                IATimeoutError,
+                504,
+                "IA_TIMEOUT",
+                "El servicio de IA tardó demasiado en responder.",
+        ),
+        (
+                IANoDisponibleError,
+                503,
+                "IA_NO_DISPONIBLE",
+                "El servicio de IA no está disponible temporalmente.",
+        ),
+        (
+                IACuotaAgotadaError,
+                503,
+                "IA_CUOTA_AGOTADA",
+                "El servicio de IA alcanzó su límite de uso.",
+        ),
+        (
+                IARespuestaInvalidaError,
+                502,
+                "IA_RESPUESTA_INVALIDA",
+                "El servicio de IA devolvió una respuesta inválida.",
+        ),
+        (
+                IAConfiguracionError,
+                500,
+                "IA_CONFIGURACION",
+                "El servicio de IA no está configurado correctamente.",
+        ),
+        (
+                IAError,
+                502,
+                "IA_ERROR",
+                "Ocurrió un error en el servicio de inteligencia artificial.",
+        ),
+    ],
+)
+def test_excepciones_servicio_ia(
+        tipo_error,
+        codigo_http,
+        codigo_ia,
+        mensaje,
+        tarea_valida,
+        cliente_autenticado,
+):
+
+    with patch("main.analizar_tarea") as mock:
+
+        mock.side_effect = tipo_error()
+
+        respuesta = cliente_autenticado.post(
+            "/analizar-tarea",
+            json=tarea_valida,
+        )
+
+        assert respuesta.status_code == codigo_http
+
+        assert respuesta.json() == {
+            "detail": {
+                "codigo": codigo_ia,
+                "mensaje": mensaje,
+            }
+        }
+
+        mock.assert_called_once()
+
+
+def test_error_ia_no_expone_informacion_interna(
+        tarea_valida,
+        cliente_autenticado,
+):
+
+    informacion_privada = (
+        "Error interno con credenciales simuladas"
+    )
+
+    with patch("main.analizar_tarea") as mock:
+
+        mock.side_effect = IAConfiguracionError(
+            informacion_privada
+        )
+
+        respuesta = cliente_autenticado.post(
+            "/analizar-tarea",
+            json=tarea_valida,
+        )
+
+        assert respuesta.status_code == 500
+
+        assert respuesta.json() == {
+            "detail": {
+                "codigo": "IA_CONFIGURACION",
+                "mensaje": (
+                    "El servicio de IA no está "
+                    "configurado correctamente."
+                ),
+            }
+        }
+
+        assert informacion_privada not in respuesta.text
+
+        mock.assert_called_once()
+
+
+def test_error_inesperado_no_expone_informacion_interna(
+        tarea_valida,
+        cliente_autenticado,
+):
+
+    informacion_privada = (
+        "Ruta interna y credenciales simuladas"
+    )
+
+    with patch("main.analizar_tarea") as mock:
+
+        mock.side_effect = RuntimeError(
+            informacion_privada
+        )
+
+        respuesta = cliente_autenticado.post(
+            "/analizar-tarea",
+            json=tarea_valida,
+        )
+
+        assert respuesta.status_code == 502
+
+        assert respuesta.json() == {
+            "detail": "No se pudo analizar la tarea"
+        }
+
+        assert informacion_privada not in respuesta.text
+
+        mock.assert_called_once()

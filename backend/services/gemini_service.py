@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 from dotenv import load_dotenv
 import httpx
+import httpx2
 from google import genai
 from google.genai import types, errors
 from pydantic import ValidationError
@@ -48,6 +49,8 @@ def es_error_temporal(error: Exception) -> bool:
                     ConnectionError,
                     httpx.TimeoutException,
                     httpx.NetworkError,
+                    httpx2.TimeoutException,
+                    httpx2.NetworkError,
             ),
     ):
         return True
@@ -56,8 +59,6 @@ def es_error_temporal(error: Exception) -> bool:
         return error.code in CODIGOS_REINTENTABLES
 
     return False
-
-
 def clasificar_error(error: Exception) -> IAError:
 
     if isinstance(error, IAError):
@@ -65,13 +66,21 @@ def clasificar_error(error: Exception) -> IAError:
 
     if isinstance(
             error,
-            (TimeoutError, httpx.TimeoutException),
+            (
+                    TimeoutError,
+                    httpx.TimeoutException,
+                    httpx2.TimeoutException,
+            ),
     ):
         return IATimeoutError()
 
     if isinstance(
             error,
-            (ConnectionError, httpx.NetworkError),
+            (
+                    ConnectionError,
+                    httpx.NetworkError,
+                    httpx2.NetworkError,
+            ),
     ):
         return IANoDisponibleError()
 
@@ -86,24 +95,24 @@ def clasificar_error(error: Exception) -> IAError:
         if error.code == 504:
             return IATimeoutError()
 
-        if error.code in {401, 403, 404}:
+        if error.code in {400, 401, 403, 404}:
             return IAConfiguracionError()
 
         if error.code in CODIGOS_REINTENTABLES:
             return IANoDisponibleError()
 
-        if error.code == 400:
-            return IAConfiguracionError()
-
     return IAError()
-
-
 def analizar_tarea(tarea: TareaRequest) -> AnalisisTarea:
 
     api_key = os.getenv("GEMINI_API_KEY")
     modelo = os.getenv("GEMINI_MODEL")
 
     if not api_key or not modelo:
+        logger.error(
+            "Configuracion de Gemini incompleta: tiene_api_key=%s, modelo=%s",
+            bool(api_key),
+            modelo,
+        )
         raise IAConfiguracionError()
 
     cliente = genai.Client(
@@ -156,6 +165,14 @@ def analizar_tarea(tarea: TareaRequest) -> AnalisisTarea:
                 )
 
             except Exception as error:
+                logger.error(
+                    "Diagnostico Gemini: modulo=%s, tipo=%s, "
+                    "codigo=%s, estado=%s",
+                    type(error).__module__,
+                    type(error).__name__,
+                    getattr(error, "code", None),
+                    getattr(error, "status", None),
+                )
 
                 puede_reintentar = (
                         es_error_temporal(error)

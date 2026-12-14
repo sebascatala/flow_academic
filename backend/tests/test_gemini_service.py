@@ -2,6 +2,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
+import httpx2
 from google.genai import errors
 
 from schemas.tarea_schema import AnalisisTarea, TareaRequest
@@ -428,8 +429,121 @@ def test_clasificar_error_http_persistente(
     )
 
     cliente_mock.close.assert_called_once()
+def test_httpx2_error_conexion_persistente(
+        tarea, cliente_mock
+):
 
+    error_original = httpx2.ConnectError(
+        "Error de conexion simulado"
+    )
 
+    cliente_mock.models.generate_content.side_effect = (
+        error_original
+    )
+
+    with patch(
+            "services.gemini_service.time.sleep"
+    ) as espera:
+
+        with pytest.raises(IANoDisponibleError) as error:
+            analizar_tarea(tarea)
+
+        espera.assert_called_once_with(1)
+
+    assert (
+            cliente_mock.models.generate_content.call_count == 2
+    )
+
+    assert error.value.__cause__ is error_original
+
+    cliente_mock.close.assert_called_once()
+def test_httpx2_timeout_persistente(tarea, cliente_mock):
+
+    error_original = httpx2.ReadTimeout(
+        "Timeout simulado de httpx2"
+    )
+
+    cliente_mock.models.generate_content.side_effect = (
+        error_original
+    )
+
+    with patch(
+            "services.gemini_service.time.sleep"
+    ) as espera:
+
+        with pytest.raises(IATimeoutError) as error:
+            analizar_tarea(tarea)
+
+        espera.assert_called_once_with(1)
+
+    assert (
+            cliente_mock.models.generate_content.call_count == 2
+    )
+
+    assert error.value.__cause__ is error_original
+
+    cliente_mock.close.assert_called_once()
+def test_httpx2_recuperacion_despues_de_timeout(
+        tarea, datos_validos, cliente_mock
+):
+
+    respuesta = MagicMock()
+    respuesta.text = json.dumps(datos_validos)
+
+    cliente_mock.models.generate_content.side_effect = [
+        httpx2.ReadTimeout("Timeout temporal"),
+        respuesta,
+    ]
+
+    with patch(
+            "services.gemini_service.time.sleep"
+    ) as espera:
+
+        resultado = analizar_tarea(tarea)
+
+        espera.assert_called_once_with(1)
+
+    assert isinstance(resultado, AnalisisTarea)
+
+    assert resultado.complejidad == 4
+    assert resultado.esfuerzo == 4
+    assert resultado.tiempo_estimado_minutos == 240
+
+    assert (
+            cliente_mock.models.generate_content.call_count == 2
+    )
+
+    cliente_mock.close.assert_called_once()
+def test_httpx2_recuperacion_despues_de_error_conexion(
+        tarea, datos_validos, cliente_mock
+):
+
+    respuesta = MagicMock()
+    respuesta.text = json.dumps(datos_validos)
+
+    cliente_mock.models.generate_content.side_effect = [
+        httpx2.ConnectError("Error temporal de conexion"),
+        respuesta,
+    ]
+
+    with patch(
+            "services.gemini_service.time.sleep"
+    ) as espera:
+
+        resultado = analizar_tarea(tarea)
+
+        espera.assert_called_once_with(1)
+
+    assert isinstance(resultado, AnalisisTarea)
+
+    assert resultado.complejidad == 4
+    assert resultado.esfuerzo == 4
+
+    assert (
+            cliente_mock.models.generate_content.call_count == 2
+    )
+
+    cliente_mock.close.assert_called_once()
 def test_conservar_causa_original(tarea, cliente_mock):
     error_original = ConnectionError(
         "Error de conexion simulado"

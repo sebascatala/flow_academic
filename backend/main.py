@@ -7,7 +7,9 @@ from schemas.tarea_schema import TareaRequest, AnalisisTarea
 from services.gemini_service import analizar_tarea
 from security.firebase_auth import verificar_token
 from security.rate_limiter import rate_limiter
-
+from schemas.recurso_schema import RecursosResponse
+from security.rate_limiter import RateLimiter
+from services.recursos_service import recomendar, RecursosNoDisponiblesError
 from security.concurrency_limiter import (
     concurrency_limiter,
     ConcurrencyLimitError,
@@ -126,3 +128,23 @@ def analizar(
             status_code=502,
             detail="No se pudo analizar la tarea",
         ) from error
+
+limite_recursos = RateLimiter(max_solicitudes=5, ventana_segundos=60)
+
+
+@app.post("/recomendar-recursos", response_model=RecursosResponse)
+def recomendar_recursos(
+        tarea: TareaRequest,
+        usuario_id: str = Depends(verificar_token),
+):
+    limite_recursos.verificar(usuario_id)
+    try:
+        with concurrency_limiter.adquirir():
+            return recomendar(tarea)
+    except ConcurrencyLimitError as error:
+        raise HTTPException(
+            503, "Servidor ocupado. Intenta en unos segundos.",
+            headers={"Retry-After": "5"},
+        ) from error
+    except RecursosNoDisponiblesError as error:
+        raise HTTPException(503, "No se pudieron obtener recursos.") from error

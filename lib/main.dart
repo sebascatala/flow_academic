@@ -31,7 +31,9 @@ import 'features/recommendations/data/repositories/api_recomendacion_repository.
 import 'features/recommendations/domain/repositories/recomendacion_repository.dart';
 import 'features/recommendations/presentation/pages/recomendacion_page.dart';
 import 'features/recommendations/presentation/providers/recomendaciones_provider.dart';
-
+import 'core/widgets/app_shell.dart';
+import 'core/widgets/app_create_menu.dart';
+import 'features/calendar/presentation/pages/calendario_page.dart';
 import 'core/theme/app_theme.dart';
 
 void main() async {
@@ -182,18 +184,6 @@ class _Inicio extends StatelessWidget {
 
   // La pantalla se abre en una ruta nueva, que no cuelga de los providers de la
   // sesión; por eso se pasa el provider ya existente con .value.
-  void _abrirMaterias(BuildContext context) {
-    final materias = context.read<MateriasProvider>();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: materias,
-          child: const MateriasPage(),
-        ),
-      ),
-    );
-  }
 
   Future<void> _editarTarea(BuildContext context, Tarea tarea) {
     final materias = context.read<MateriasProvider>().materias;
@@ -333,27 +323,28 @@ class _Inicio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListaPrioridadesPage(
-      onNuevaTarea: () => _nuevaTarea(context),
+    return AppShell(
+      prioridades: ListaPrioridadesPage(
+        onNuevaTarea: () => _nuevaTarea(context),
+        onNuevaMateria: () => _nuevaMateria(context),
+        onEditar: (tarea) => _editarTarea(context, tarea),
+        onVerRecomendaciones: (tarea) => _verRecomendaciones(context, tarea),
+      ),
 
-      onNuevaMateria: () => _nuevaMateria(context),
+      materias: const MateriasPage(),
 
-      onEditar: (tarea) => _editarTarea(context, tarea),
+      calendario: CalendarioPage(
+        onEditar: (tarea) => _editarTarea(context, tarea),
+      ),
 
-      onVerRecomendaciones: (tarea) => _verRecomendaciones(context, tarea),
+      onLogout: () {
+        context.read<AuthProvider>().signOut();
+      },
 
-      acciones: [
-        IconButton(
-          icon: const Icon(Icons.menu_book_outlined),
-          tooltip: 'Mis materias',
-          onPressed: () => _abrirMaterias(context),
-        ),
-        IconButton(
-          icon: const Icon(Icons.logout),
-          tooltip: 'Cerrar sesión',
-          onPressed: () => context.read<AuthProvider>().signOut(),
-        ),
-      ],
+      floatingActionButton: AppCreateMenu(
+        onNuevaTarea: () => _nuevaTarea(context),
+        onNuevaMateria: () => _nuevaMateria(context),
+      ),
     );
   }
 }

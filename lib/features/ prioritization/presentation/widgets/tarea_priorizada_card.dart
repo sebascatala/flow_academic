@@ -179,7 +179,7 @@ class TareaPriorizadaCard extends StatelessWidget {
             const SizedBox(height: 8),
 
             ExpansionTile(
-              key: PageStorageKey('detalle_$t.id_$primera'),
+              key: PageStorageKey('detalle_${t.id}_$primera'),
               initiallyExpanded: primera,
               maintainState: true,
               tilePadding: EdgeInsets.zero,

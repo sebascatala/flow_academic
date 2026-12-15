@@ -6,6 +6,9 @@ import '../../domain/entities/materia.dart';
 import '../providers/materias_provider.dart';
 import 'materia_form_page.dart';
 
+import 'package:flow_academic/core/widgets/app_background.dart';
+import 'package:flow_academic/core/widgets/app_content.dart';
+
 class MateriasPage extends StatelessWidget {
   const MateriasPage({super.key});
 
@@ -62,17 +65,7 @@ class MateriasPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.watch<MateriasProvider>();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mis materias')),
-      body: _cuerpo(context, p),
-      floatingActionButton: p.materias.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _nueva(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Nueva materia'),
-            ),
-    );
+    return AppBackground(child: AppContent(child: _cuerpo(context, p)));
   }
 
   Widget _cuerpo(BuildContext context, MateriasProvider p) {

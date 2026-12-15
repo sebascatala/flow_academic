@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:flow_academic/core/theme/app_colors.dart';
+
 import '../providers/auth_provider.dart';
 
 class LoginPage extends StatefulWidget {
@@ -55,28 +56,21 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoading =
-        context.watch<AuthProvider>().isLoading;
+    final isLoading = context.watch<AuthProvider>().isLoading;
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 40,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 400,
-              ),
+              constraints: const BoxConstraints(maxWidth: 400),
               child: Form(
                 key: _formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment:
-                  CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildBrand(context),
 
@@ -175,9 +169,7 @@ class _LoginPageState extends State<LoginPage> {
 
         Text(
           'Tu espacio académico te espera.',
-          style: tema.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: tema.bodyMedium?.copyWith(color: AppColors.textSecondary),
         ),
       ],
     );
@@ -195,51 +187,32 @@ class _LoginPageState extends State<LoginPage> {
       filled: true,
       fillColor: Colors.white,
 
-      prefixIcon: Icon(
-        icon,
-        color: AppColors.sage,
-        size: 21,
-      ),
+      prefixIcon: Icon(icon, color: AppColors.sage, size: 21),
 
       suffixIcon: suffixIcon,
 
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 18,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
 
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
 
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFFD5D9D2),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFD5D9D2)),
       ),
 
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.deepSage,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: AppColors.deepSage, width: 1.5),
       ),
 
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-        ),
+        borderSide: const BorderSide(color: AppColors.error),
       ),
 
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: AppColors.error, width: 1.5),
       ),
     );
   }
@@ -254,9 +227,7 @@ class _LoginPageState extends State<LoginPage> {
       children: [
         Text(
           'Correo electrónico',
-          style: tema.labelLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: tema.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
 
         const SizedBox(height: 8),
@@ -266,22 +237,19 @@ class _LoginPageState extends State<LoginPage> {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
 
-          autofillHints: const [
-            AutofillHints.email,
-          ],
+          autofillHints: const [AutofillHints.email],
 
-          decoration: _inputDecoration(
-            hint: 'nombre@correo.com',
-            icon: Icons.email_outlined,
-          ).copyWith(
-            labelText: 'Correo electrónico',
-            floatingLabelBehavior:
-            FloatingLabelBehavior.never,
-          ),
+          decoration:
+              _inputDecoration(
+                hint: 'nombre@correo.com',
+                icon: Icons.email_outlined,
+              ).copyWith(
+                labelText: 'Correo electrónico',
+                floatingLabelBehavior: FloatingLabelBehavior.never,
+              ),
 
           validator: (value) {
-            if (value == null ||
-                value.trim().isEmpty) {
+            if (value == null || value.trim().isEmpty) {
               return 'Ingresa tu correo electrónico';
             }
 
@@ -306,9 +274,7 @@ class _LoginPageState extends State<LoginPage> {
       children: [
         Text(
           'Contraseña',
-          style: tema.labelLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: tema.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
 
         const SizedBox(height: 8),
@@ -318,41 +284,38 @@ class _LoginPageState extends State<LoginPage> {
           obscureText: _obscurePassword,
           textInputAction: TextInputAction.done,
 
-          autofillHints: const [
-            AutofillHints.password,
-          ],
+          autofillHints: const [AutofillHints.password],
 
           onFieldSubmitted: (_) => _submit(),
 
-          decoration: _inputDecoration(
-            hint: 'Tu contraseña',
-            icon: Icons.lock_outline,
+          decoration:
+              _inputDecoration(
+                hint: 'Tu contraseña',
+                icon: Icons.lock_outline,
 
-            suffixIcon: IconButton(
-              tooltip: _obscurePassword
-                  ? 'Mostrar contraseña'
-                  : 'Ocultar contraseña',
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword
+                      ? 'Mostrar contraseña'
+                      : 'Ocultar contraseña',
 
-              icon: Icon(
-                _obscurePassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                color: AppColors.textSecondary,
-                size: 21,
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: AppColors.textSecondary,
+                    size: 21,
+                  ),
+
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                ),
+              ).copyWith(
+                labelText: 'Contraseña',
+                floatingLabelBehavior: FloatingLabelBehavior.never,
               ),
-
-              onPressed: () {
-                setState(() {
-                  _obscurePassword =
-                  !_obscurePassword;
-                });
-              },
-            ),
-          ).copyWith(
-            labelText: 'Contraseña',
-            floatingLabelBehavior:
-            FloatingLabelBehavior.never,
-          ),
 
           validator: (value) {
             if (value == null || value.length < 6) {
@@ -376,32 +339,24 @@ class _LoginPageState extends State<LoginPage> {
         backgroundColor: AppColors.deepSage,
         foregroundColor: Colors.white,
 
-        minimumSize: const Size(
-          double.infinity,
-          54,
-        ),
+        minimumSize: const Size(double.infinity, 54),
 
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
 
       child: isLoading
           ? const SizedBox(
-        height: 20,
-        width: 20,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: Colors.white,
-        ),
-      )
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
           : const Text(
-        'Iniciar sesión',
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+              'Iniciar sesión',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
     );
   }
 
@@ -416,26 +371,20 @@ class _LoginPageState extends State<LoginPage> {
       children: [
         Text(
           '¿No tienes cuenta?',
-          style: tema.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: tema.bodySmall?.copyWith(color: AppColors.textSecondary),
         ),
 
         TextButton(
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => const RegisterPage(),
-              ),
+              MaterialPageRoute(builder: (_) => const RegisterPage()),
             );
           },
 
           child: const Text(
             'Regístrate aquí',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -447,22 +396,15 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildFooter(BuildContext context) {
     return Column(
       children: [
-        const Divider(
-          color: Color(0xFFE8EBE6),
-        ),
+        const Divider(color: Color(0xFFE8EBE6)),
 
         const SizedBox(height: 20),
 
         Text(
           'Encuentra tu ritmo.',
           textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .bodySmall
-              ?.copyWith(
-            color: AppColors.textSecondary,
-            letterSpacing: 0.5,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.textSecondary, letterSpacing: 0.5),
         ),
       ],
     );

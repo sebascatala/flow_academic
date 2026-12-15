@@ -10,11 +10,11 @@ import 'package:flow_academic/features/academic/presentation/providers/tareas_pr
 
 import '../../domain/exceptions/ia_exception.dart';
 
-import 'package:flow_academic/core/widgets/app_scaffold.dart';
 import 'package:flow_academic/core/widgets/app_content.dart';
-import 'package:flow_academic/core/widgets/app_brand.dart';
+
 import 'package:flow_academic/core/theme/app_colors.dart';
-import 'package:flow_academic/core/widgets/app_create_menu.dart';
+
+import 'package:flow_academic/core/widgets/app_background.dart';
 
 class ListaPrioridadesPage extends StatelessWidget {
   const ListaPrioridadesPage({
@@ -41,13 +41,8 @@ class ListaPrioridadesPage extends StatelessWidget {
 
     final vacio = !p.cargando && p.error == null && p.prioridades.isEmpty;
 
-    return AppScaffold(
-      appBar: AppBar(title: const AppBrand(), actions: acciones),
-      body: AppContent(child: _cuerpo(context, p, tareas, vacio)),
-      floatingActionButton: AppCreateMenu(
-        onNuevaTarea: onNuevaTarea,
-        onNuevaMateria: onNuevaMateria,
-      ),
+    return AppBackground(
+      child: AppContent(child: _cuerpo(context, p, tareas, vacio)),
     );
   }
 
@@ -224,12 +219,18 @@ class ListaPrioridadesPage extends StatelessWidget {
     TareaPriorizada item,
   ) async {
     final mensajero = ScaffoldMessenger.of(context);
+
     try {
       await p.completar(item.tarea.id);
+
+      if (!mensajero.mounted) return;
+
       mensajero.showSnackBar(
         SnackBar(content: Text('Tarea completada: "${item.tarea.titulo}".')),
       );
     } catch (_) {
+      if (!mensajero.mounted) return;
+
       mensajero.showSnackBar(
         const SnackBar(
           content: Text('No se pudo completar la tarea. Intenta de nuevo.'),

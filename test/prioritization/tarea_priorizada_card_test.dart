@@ -134,23 +134,24 @@ void main() {
           );
 
           expect(
-            find.text(
-              'Ingenieria de Software · vence en 3 días',
-            ),
+            find.text('Ingenieria de Software'),
             findsOneWidget,
           );
 
           expect(
-            find.text(
-              'Dificultad 3/5 · Importancia 4/5',
-            ),
+            find.text('· vence en 3 días'),
             findsOneWidget,
           );
 
-          expect(find.text('1'), findsOneWidget);
+          expect(
+            find.text('Dificultad 3/5 · Importancia 4/5'),
+            findsOneWidget,
+          );
+
+          expect(find.text('01'), findsOneWidget);
         });
 
-    testWidgets('WC-02 Muestra la etiqueta atender primero',
+    testWidgets('WC-02 Muestra la etiqueta de primera prioridad',
             (tester) async {
           await montarTarjeta(
             tester,
@@ -158,7 +159,7 @@ void main() {
           );
 
           expect(
-            find.text('Atender primero'),
+            find.text('TU SIGUIENTE PRIORIDAD'),
             findsOneWidget,
           );
 
@@ -168,11 +169,10 @@ void main() {
           );
 
           expect(
-            find.text('Atender primero'),
+            find.text('TU SIGUIENTE PRIORIDAD'),
             findsNothing,
           );
         });
-
     testWidgets('WC-03 Muestra el analisis de IA',
             (tester) async {
           await montarTarjeta(
@@ -402,7 +402,7 @@ void main() {
           final completar = tester.widget<TextButton>(
             find.widgetWithText(
               TextButton,
-              'Marcar como completada',
+              'Completar',
             ),
           );
 
@@ -703,7 +703,7 @@ void main() {
 
           await pulsarTexto(
             tester,
-            'Marcar como completada',
+            'Completar',
           );
 
           expect(llamadas, 1);

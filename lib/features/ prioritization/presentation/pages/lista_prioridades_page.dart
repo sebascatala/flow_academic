@@ -12,12 +12,14 @@ class ListaPrioridadesPage extends StatelessWidget {
     super.key,
     required this.onNuevaTarea,
     required this.onEditar,
+    required this.onVerRecomendaciones,
     this.titulo = 'Prioridades',
     this.acciones = const [],
   });
 
   final VoidCallback onNuevaTarea;
   final void Function(Tarea tarea) onEditar;
+  final void Function(Tarea tarea) onVerRecomendaciones;
   final String titulo;
   final List<Widget> acciones;
 
@@ -101,18 +103,27 @@ class ListaPrioridadesPage extends StatelessWidget {
       itemBuilder: (context, i) {
         final item = p.prioridades[i];
 
-        return TareaPriorizadaCard(
+        return Column(
           key: ValueKey(item.tarea.id),
-          item: item,
-          onCompletar: () => _completar(context, p, item),
-          onEditar: () => onEditar(item.tarea),
-          onEliminar: () => _eliminar(context, item),
-          onRegenerar: () => _regenerar(context, item),
-          regenerando: tareas.estaRegenerando(item.tarea.id),
-          segundosEsperaIA: tareas.segundosEsperaIA,
-          servidorOcupadoIA: tareas.servidorOcupadoIA,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            TareaPriorizadaCard(
+              item: item,
+              onCompletar: () => _completar(context, p, item),
+              onEditar: () => onEditar(item.tarea),
+              onEliminar: () => _eliminar(context, item),
+              onRegenerar: () => _regenerar(context, item),
+              regenerando: tareas.estaRegenerando(item.tarea.id),
+              segundosEsperaIA: tareas.segundosEsperaIA,
+              servidorOcupadoIA: tareas.servidorOcupadoIA,
+            ),
+            TextButton.icon(
+              onPressed: () => onVerRecomendaciones(item.tarea),
+              icon: const Icon(Icons.school_outlined),
+              label: const Text('Ver recursos'),
+            ),
+          ],
         );
-
       },
     );
   }

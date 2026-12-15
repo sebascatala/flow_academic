@@ -24,6 +24,10 @@ import 'features/ prioritization/data/repositories/api_analisis_tarea_repository
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'features/auth/domain/repositories/auth_repository.dart';
 
+import 'features/recommendations/data/repositories/api_recomendacion_repository.dart';
+import 'features/recommendations/domain/repositories/recomendacion_repository.dart';
+import 'features/recommendations/presentation/pages/recomendacion_page.dart';
+import 'features/recommendations/presentation/providers/recomendaciones_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +68,20 @@ class MyApp extends StatelessWidget {
         Provider<TareaRepository>(
           create: (_) =>
           tareaRepository ?? FirestoreTareaRepository(),
+        ),
+        Provider<RecomendacionRepository>(
+          create: (_) {
+            const url = String.fromEnvironment('API_BASE_URL');
+            return ApiRecomendacionRepository(
+              baseUrl: url.isNotEmpty
+                  ? url
+                  : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+                  ? 'http://10.0.2.2:8000'
+                  : 'http://127.0.0.1:8000',
+              obtenerToken: () async =>
+                  FirebaseAuth.instance.currentUser?.getIdToken(),
+            );
+          },
         ),
         Provider<AnalisisTareaRepository>(
           create: (_) {
@@ -122,6 +140,10 @@ class _Sesion extends StatelessWidget {
     return MultiProvider(
       key: ValueKey(usuario.id),
       providers: [
+        ChangeNotifierProvider(
+          create: (c) => RecomendacionesProvider(
+              repositorio: c.read<RecomendacionRepository>()),
+        ),
         ChangeNotifierProvider(
           create: (c) => MateriasProvider(
               repositorio: c.read<MateriaRepository>(), usuarioId: usuario.id),
@@ -192,7 +214,28 @@ class _Inicio extends StatelessWidget {
       ),
     );
   }
+  void _verRecomendaciones(BuildContext context, Tarea tarea) {
+    final coincidencias = context
+        .read<MateriasProvider>()
+        .materias
+        .where((m) => m.id == tarea.materiaId);
+    final materia = coincidencias.isEmpty ? '' : coincidencias.first.nombre;
+    final provider = context.read<RecomendacionesProvider>();
 
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: RecomendacionPage(
+            titulo: tarea.titulo,
+            descripcion: tarea.descripcion,
+            materia: materia,
+          ),
+        ),
+      ),
+    );
+  }
   Future<void> _nuevaTarea(BuildContext context) async {
     final materias = context.read<MateriasProvider>().materias;
     if (materias.isEmpty) {
@@ -238,6 +281,7 @@ class _Inicio extends StatelessWidget {
     return ListaPrioridadesPage(
       onNuevaTarea: () => _nuevaTarea(context),
       onEditar: (tarea) => _editarTarea(context, tarea),
+      onVerRecomendaciones: (tarea) => _verRecomendaciones(context, tarea),
       acciones: [
         IconButton(
           icon: const Icon(Icons.menu_book_outlined),

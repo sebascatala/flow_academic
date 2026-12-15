@@ -178,6 +178,7 @@ void main() {
         bool emitirDatos = true,
         VoidCallback? onNuevaTarea,
         void Function(Tarea)? onEditar,
+        void Function(Tarea)? onVerRecomendaciones,
       }) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(1080, 1920);
@@ -201,6 +202,7 @@ void main() {
           home: ListaPrioridadesPage(
             onNuevaTarea: onNuevaTarea ?? () {},
             onEditar: onEditar ?? (_) {},
+            onVerRecomendaciones: onVerRecomendaciones ?? (_) {},
           ),
         ),
       ),
@@ -611,6 +613,23 @@ void main() {
   // ====================================================
   // FINALIZACION DE TAREAS
   // ====================================================
+  group('Recursos recomendados desde la pantalla', () {
+    testWidgets('WL-13 Solicita recursos de la tarea seleccionada',
+            (tester) async {
+          final tarea = datos.crearTarea();
+          Tarea? seleccionada;
+
+          await montarPantalla(
+            tester,
+            tareas: [tarea],
+            onVerRecomendaciones: (t) => seleccionada = t,
+          );
+
+          await pulsarTexto(tester, 'Ver recursos');
+
+          expect(seleccionada?.id, tarea.id);
+        });
+  });
 
   group('Finalizacion de tareas desde la pantalla', () {
     testWidgets('WL-11 Completa una tarea correctamente',

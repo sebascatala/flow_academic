@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:flow_academic/core/widgets/confirmar_dialogo.dart';
+
 import '../../domain/entities/materia.dart';
 import '../providers/materias_provider.dart';
 import 'materia_form_page.dart';
@@ -38,7 +39,7 @@ class MateriasPage extends StatelessWidget {
       context,
       titulo: 'Eliminar materia',
       mensaje:
-      '¿Eliminar «${materia.nombre}»? También se eliminarán todas sus tareas. '
+          '¿Eliminar «${materia.nombre}»? También se eliminarán todas sus tareas. '
           'Esta acción no se puede deshacer.',
     );
     if (!confirmado) return;
@@ -51,7 +52,8 @@ class MateriasPage extends StatelessWidget {
     } catch (_) {
       mensajero.showSnackBar(
         const SnackBar(
-            content: Text('No se pudo eliminar la materia. Intenta de nuevo.')),
+          content: Text('No se pudo eliminar la materia. Intenta de nuevo.'),
+        ),
       );
     }
   }
@@ -66,10 +68,10 @@ class MateriasPage extends StatelessWidget {
       floatingActionButton: p.materias.isEmpty
           ? null
           : FloatingActionButton.extended(
-        onPressed: () => _nueva(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva materia'),
-      ),
+              onPressed: () => _nueva(context),
+              icon: const Icon(Icons.add),
+              label: const Text('Nueva materia'),
+            ),
     );
   }
 
@@ -95,11 +97,17 @@ class MateriasPage extends StatelessWidget {
             children: [
               const Icon(Icons.menu_book_outlined, size: 64),
               const SizedBox(height: 16),
-              Text('Aún no tienes materias',
-                  style: tema.titleLarge, textAlign: TextAlign.center),
+              Text(
+                'Aún no tienes materias',
+                style: tema.titleLarge,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 8),
-              Text('Registra tus materias para poder crear tareas.',
-                  style: tema.bodyMedium, textAlign: TextAlign.center),
+              Text(
+                'Registra tus materias para poder crear tareas.',
+                style: tema.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () => _nueva(context),

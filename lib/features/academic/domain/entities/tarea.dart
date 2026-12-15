@@ -1,4 +1,5 @@
 import 'analisis_tarea.dart';
+
 enum EstadoTarea { pendiente, completada }
 
 class Tarea {
@@ -46,4 +47,3 @@ class Tarea {
     analisisIA: analisis,
   );
 }
-

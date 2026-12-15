@@ -1,6 +1,7 @@
 class ValidadoresTarea {
-  static String? titulo(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Escribe un título para la tarea.' : null;
+  static String? titulo(String? v) => (v == null || v.trim().isEmpty)
+      ? 'Escribe un título para la tarea.'
+      : null;
 
   static String? materia(Object? v) => v == null ? 'Elige una materia.' : null;
 
@@ -25,6 +26,8 @@ class ValidadoresTarea {
         ? 'La fecha de entrega no puede estar en el pasado.'
         : null;
   }
-  static String? importancia(int? v) =>
-      (v == null || v < 1 || v > 5) ? 'Elige una importancia del 1 al 5.' : null;
+
+  static String? importancia(int? v) => (v == null || v < 1 || v > 5)
+      ? 'Elige una importancia del 1 al 5.'
+      : null;
 }

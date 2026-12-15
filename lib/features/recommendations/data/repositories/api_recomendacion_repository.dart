@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../../domain/entities/recomendacion.dart';
 import '../../domain/repositories/recomendacion_repository.dart';
 
@@ -27,27 +29,32 @@ class ApiRecomendacionRepository implements RecomendacionRepository {
     try {
       final r = await http
           .post(
-        Uri.parse('$baseUrl/recomendar-recursos'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({
-          'titulo': titulo,
-          'descripcion': descripcion,
-          'materia': materia,
-        }),
-      )
+            Uri.parse('$baseUrl/recomendar-recursos'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'titulo': titulo,
+              'descripcion': descripcion,
+              'materia': materia,
+            }),
+          )
           .timeout(const Duration(seconds: 45));
 
       if (r.statusCode == 429) {
-        throw const RecomendacionException('Demasiadas solicitudes. Espera un minuto.');
+        throw const RecomendacionException(
+          'Demasiadas solicitudes. Espera un minuto.',
+        );
       }
       if (r.statusCode != 200) {
-        throw const RecomendacionException('No se pudieron obtener recomendaciones.');
+        throw const RecomendacionException(
+          'No se pudieron obtener recomendaciones.',
+        );
       }
 
-      final datos = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      final datos =
+          jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       return [
         for (final m in datos['recursos'] as List)
           Recomendacion(

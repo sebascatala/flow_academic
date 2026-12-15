@@ -43,13 +43,12 @@ class TareaPriorizada {
     required this.aportes,
   });
 
-  TareaPriorizada conPosicion(int nuevaPosicion) =>
-      TareaPriorizada(
-        tarea: tarea,
-        nombreMateria: nombreMateria,
-        posicion: nuevaPosicion,
-        puntaje: puntaje,
-        factores: factores,
-        aportes: aportes,
-      );
+  TareaPriorizada conPosicion(int nuevaPosicion) => TareaPriorizada(
+    tarea: tarea,
+    nombreMateria: nombreMateria,
+    posicion: nuevaPosicion,
+    puntaje: puntaje,
+    factores: factores,
+    aportes: aportes,
+  );
 }

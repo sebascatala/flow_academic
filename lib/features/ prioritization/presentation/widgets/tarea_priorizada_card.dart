@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flow_academic/features/ prioritization/domain/entities/tarea_priorizada.dart';
+import 'package:flow_academic/core/theme/app_colors.dart';
+import 'package:flow_academic/core/theme/app_spacing.dart';
 
 String textoVencimiento(int dias) {
   if (dias == 0) return 'vence hoy';
@@ -10,7 +12,6 @@ String textoVencimiento(int dias) {
 }
 
 class TareaPriorizadaCard extends StatelessWidget {
-
   const TareaPriorizadaCard({
     super.key,
     required this.item,
@@ -18,6 +19,7 @@ class TareaPriorizadaCard extends StatelessWidget {
     required this.onEditar,
     required this.onEliminar,
     required this.onRegenerar,
+    required this.onVerRecursos,
     this.regenerando = false,
     this.segundosEsperaIA = 0,
     this.servidorOcupadoIA = false,
@@ -31,6 +33,7 @@ class TareaPriorizadaCard extends StatelessWidget {
   final bool regenerando;
   final int segundosEsperaIA;
   final bool servidorOcupadoIA;
+  final VoidCallback onVerRecursos;
 
   bool get iaBloqueada => segundosEsperaIA > 0;
   @override
@@ -38,27 +41,53 @@ class TareaPriorizadaCard extends StatelessWidget {
     final tema = Theme.of(context);
     final t = item.tarea;
     final analisis = t.analisisIA;
+    final primera = item.posicion == 1;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
+        side: BorderSide(color: primera ? AppColors.sage : AppColors.border),
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 14,
-                  child: Text('${item.posicion}'),
-                ),
-                const SizedBox(width: 8),
-                if (item.posicion == 1)
-                  const Chip(
-                    label: Text('Atender primero'),
-                    visualDensity: VisualDensity.compact,
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: primera ? AppColors.deepSage : AppColors.softSage,
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                const Spacer(),
+                  child: Text(
+                    item.posicion.toString().padLeft(2, '0'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: primera ? AppColors.white : AppColors.deepSage,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                if (primera)
+                  Expanded(
+                    child: Text(
+                      'TU SIGUIENTE PRIORIDAD',
+                      style: tema.textTheme.labelMedium?.copyWith(
+                        color: AppColors.deepSage,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+
                 PopupMenuButton<String>(
                   tooltip: 'Más opciones',
                   enabled: !regenerando,
@@ -72,14 +101,10 @@ class TareaPriorizadaCard extends StatelessWidget {
                     }
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: 'editar',
-                      child: Text('Editar'),
-                    ),
+                    const PopupMenuItem(value: 'editar', child: Text('Editar')),
                     PopupMenuItem(
                       value: 'regenerar',
-                      enabled: t.descripcion.trim().isNotEmpty &&
-                          !iaBloqueada,
+                      enabled: t.descripcion.trim().isNotEmpty && !iaBloqueada,
                       child: Text(
                         analisis == null
                             ? 'Generar análisis de IA'
@@ -94,41 +119,118 @@ class TareaPriorizadaCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(t.titulo, style: tema.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              '${item.nombreMateria} · ${textoVencimiento(item.factores.diasRestantes)}',
-              style: tema.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Dificultad ${t.dificultad}/5 · Importancia ${t.importancia}/5',
-              style: tema.textTheme.bodySmall,
-            ),
+
             const SizedBox(height: 12),
 
-            if (analisis != null)
-              _analisisIA(context)
-            else
-              _sinAnalisisIA(context),
+            Text(
+              t.titulo,
+              style: primera
+                  ? tema.textTheme.titleLarge
+                  : tema.textTheme.titleMedium,
+            ),
+
+            const SizedBox(height: 6),
+
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(item.nombreMateria, style: tema.textTheme.bodyMedium),
+                Text(
+                  '· ${textoVencimiento(item.factores.diasRestantes)}',
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: item.factores.diasRestantes < 0
+                        ? AppColors.error
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
 
             const SizedBox(height: 8),
+
+            Text(
+              'Dificultad ${t.dificultad}/5 · '
+              'Importancia ${t.importancia}/5',
+              style: tema.textTheme.bodySmall,
+            ),
+
+            if (analisis != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.schedule,
+                    size: 16,
+                    color: AppColors.deepSage,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${_formatearTiempo(analisis.tiempoEstimadoMinutos)} estimadas',
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: AppColors.deepSage,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: 8),
+
             ExpansionTile(
+              key: PageStorageKey('detalle_$t.id_$primera'),
+              initiallyExpanded: primera,
+              maintainState: true,
               tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 8),
+              childrenPadding: EdgeInsets.zero,
               shape: const Border(),
               collapsedShape: const Border(),
-              title: const Text('¿Por qué este orden?'),
-              children: _explicacion(context),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: regenerando ? null : onCompletar,
-                icon: const Icon(Icons.check),
-                label: const Text('Marcar como completada'),
+              title: Text(
+                'Detalles de la tarea',
+                style: tema.textTheme.labelLarge,
               ),
+              children: [
+                if (analisis != null)
+                  _analisisIA(context)
+                else
+                  _sinAnalisisIA(context),
+
+                const SizedBox(height: 8),
+
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 8),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: const Text('¿Por qué este orden?'),
+                  children: _explicacion(context),
+                ),
+              ],
+            ),
+
+            const Divider(),
+
+            const SizedBox(height: 8),
+
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: onVerRecursos,
+                  icon: const Icon(Icons.school_outlined, size: 18),
+                  label: const Text('Ver recursos'),
+                ),
+
+                FilledButton.icon(
+                  onPressed: regenerando ? null : onCompletar,
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('Completar'),
+                ),
+              ],
             ),
           ],
         ),
@@ -145,9 +247,9 @@ class TareaPriorizadaCard extends StatelessWidget {
 
     final mensaje = servidorOcupadoIA
         ? 'Hay demasiados análisis en curso. '
-        'Intenta nuevamente en $segundosEsperaIA segundos.'
+              'Intenta nuevamente en $segundosEsperaIA segundos.'
         : 'Podrás solicitar otro análisis en '
-        '$segundosEsperaIA segundos.';
+              '$segundosEsperaIA segundos.';
 
     return Container(
       width: double.infinity,
@@ -159,9 +261,7 @@ class TareaPriorizadaCard extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            servidorOcupadoIA
-                ? Icons.cloud_queue
-                : Icons.schedule,
+            servidorOcupadoIA ? Icons.cloud_queue : Icons.schedule,
             color: tema.colorScheme.onTertiaryContainer,
           ),
           const SizedBox(width: 12),
@@ -189,19 +289,17 @@ class TareaPriorizadaCard extends StatelessWidget {
       ),
     );
   }
+
   Widget _sinAnalisisIA(BuildContext context) {
     final tema = Theme.of(context);
-    final tieneDescripcion =
-        item.tarea.descripcion.trim().isNotEmpty;
+    final tieneDescripcion = item.tarea.descripcion.trim().isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: tema.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: tema.colorScheme.outlineVariant,
-        ),
+        border: Border.all(color: tema.colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,7 +329,7 @@ class TareaPriorizadaCard extends StatelessWidget {
             const SizedBox(height: 12),
             const Text(
               'Estimando la complejidad, el esfuerzo '
-                  'y el tiempo necesario.',
+              'y el tiempo necesario.',
             ),
           ] else if (iaBloqueada) ...[
             _avisoRateLimit(context),
@@ -240,18 +338,16 @@ class TareaPriorizadaCard extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: null,
                 icon: const Icon(Icons.schedule),
-                label: Text(
-                  'Reintentar en $segundosEsperaIA s',
-                ),
+                label: Text('Reintentar en $segundosEsperaIA s'),
               ),
             ),
           ] else ...[
             Text(
               tieneDescripcion
                   ? 'Genera un análisis para obtener una '
-                  'estimación de complejidad, esfuerzo y tiempo.'
+                        'estimación de complejidad, esfuerzo y tiempo.'
                   : 'Agrega una descripción a la tarea '
-                  'para generar un análisis de IA.',
+                        'para generar un análisis de IA.',
               style: tema.textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
@@ -269,6 +365,7 @@ class TareaPriorizadaCard extends StatelessWidget {
       ),
     );
   }
+
   Widget _analisisIA(BuildContext context) {
     final analisis = item.tarea.analisisIA!;
     final tema = Theme.of(context);
@@ -322,9 +419,7 @@ class TareaPriorizadaCard extends StatelessWidget {
                 child: _indicadorIA(
                   context,
                   'Tiempo estimado',
-                  _formatearTiempo(
-                    analisis.tiempoEstimadoMinutos,
-                  ),
+                  _formatearTiempo(analisis.tiempoEstimadoMinutos),
                 ),
               ),
             ],
@@ -356,10 +451,10 @@ class TareaPriorizadaCard extends StatelessWidget {
                   children: analisis.temas
                       .map(
                         (etiquetaTema) => Chip(
-                      label: Text(etiquetaTema),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  )
+                          label: Text(etiquetaTema),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -397,7 +492,7 @@ class TareaPriorizadaCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Estimación generada por IA. Puede variar según '
-                    'los conocimientos y el ritmo del estudiante.',
+                'los conocimientos y el ritmo del estudiante.',
                 style: tema.textTheme.bodySmall,
               ),
             ],
@@ -422,9 +517,7 @@ class TareaPriorizadaCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: null,
                 icon: const Icon(Icons.schedule),
-                label: Text(
-                  'Reintentar en $segundosEsperaIA s',
-                ),
+                label: Text('Reintentar en $segundosEsperaIA s'),
               ),
             ),
           ] else
@@ -437,26 +530,18 @@ class TareaPriorizadaCard extends StatelessWidget {
                 label: const Text('Regenerar análisis'),
               ),
             ),
-
         ],
       ),
     );
   }
 
-  Widget _indicadorIA(
-      BuildContext context,
-      String titulo,
-      String valor,
-      ) {
+  Widget _indicadorIA(BuildContext context, String titulo, String valor) {
     final tema = Theme.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          titulo,
-          style: tema.textTheme.bodySmall,
-        ),
+        Text(titulo, style: tema.textTheme.bodySmall),
         const SizedBox(height: 4),
         Text(
           valor,
@@ -497,7 +582,7 @@ class TareaPriorizadaCard extends StatelessWidget {
       'Rendimiento en la materia': 'Promedio $promedio de 100',
       if (analisis != null)
         'Análisis de IA':
-        'Complejidad ${analisis.complejidad}/5 · '
+            'Complejidad ${analisis.complejidad}/5 · '
             'Esfuerzo ${analisis.esfuerzo}/5',
     };
 
@@ -515,7 +600,7 @@ class TareaPriorizadaCard extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Text(
           'Puntaje de prioridad: '
-              '${(item.puntaje * 100).toStringAsFixed(1)}/100',
+          '${(item.puntaje * 100).toStringAsFixed(1)}/100',
           style: Theme.of(context).textTheme.titleSmall,
         ),
       ),
@@ -523,9 +608,9 @@ class TareaPriorizadaCard extends StatelessWidget {
       Text(
         f.tieneAnalisisIA
             ? 'Orden calculado mediante una regla híbrida '
-            'que combina factores académicos y análisis de IA.'
+                  'que combina factores académicos y análisis de IA.'
             : 'Orden calculado mediante la regla tradicional '
-            'de priorización.',
+                  'de priorización.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 4),

@@ -77,6 +77,7 @@ void main() {
             padding: const EdgeInsets.all(16),
             child: TareaPriorizadaCard(
               item: item ?? crearItem(),
+              onVerRecursos: () {},
               onCompletar: onCompletar ?? () {},
               onEditar: onEditar ?? () {},
               onEliminar: onEliminar ?? () {},

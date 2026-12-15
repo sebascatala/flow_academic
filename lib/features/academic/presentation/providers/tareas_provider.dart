@@ -1,8 +1,10 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/tarea.dart';
 import '../../domain/repositories/tarea_repository.dart';
+
 import 'package:flow_academic/features/ prioritization/domain/repositories/analisis_tarea_repository.dart';
 import 'package:flow_academic/features/ prioritization/domain/exceptions/rate_limit_exception.dart';
 import 'package:flow_academic/features/ prioritization/domain/exceptions/ia_exception.dart';
@@ -14,19 +16,21 @@ class TareasProvider extends ChangeNotifier {
     this.analisisRepositorio,
     this.obtenerNombreMateria,
   }) {
-    _sub = repositorio.observarTareas(usuarioId).listen(
+    _sub = repositorio
+        .observarTareas(usuarioId)
+        .listen(
           (lista) {
-        _tareas = lista;
-        _cargando = false;
-        _error = null;
-        notifyListeners();
-      },
-      onError: (_) {
-        _cargando = false;
-        _error = 'No se pudieron cargar las tareas.';
-        notifyListeners();
-      },
-    );
+            _tareas = lista;
+            _cargando = false;
+            _error = null;
+            notifyListeners();
+          },
+          onError: (_) {
+            _cargando = false;
+            _error = 'No se pudieron cargar las tareas.';
+            notifyListeners();
+          },
+        );
   }
 
   final TareaRepository repositorio;
@@ -51,14 +55,14 @@ class TareasProvider extends ChangeNotifier {
     _ultimoErrorIA = null;
     notifyListeners();
   }
+
   Timer? _temporizadorRateLimit;
   DateTime? _finBloqueoIA;
   IAException? _motivoBloqueoIA;
 
   IAException? get motivoBloqueoIA => _motivoBloqueoIA;
 
-  bool get servidorOcupadoIA =>
-      _motivoBloqueoIA is IAServidorOcupadoException;
+  bool get servidorOcupadoIA => _motivoBloqueoIA is IAServidorOcupadoException;
   int _segundosEsperaIA = 0;
   int get segundosEsperaIA => _segundosEsperaIA;
   bool get iaBloqueada => _segundosEsperaIA > 0;
@@ -68,20 +72,17 @@ class TareasProvider extends ChangeNotifier {
   bool estaRegenerando(String tareaId) {
     return _regenerando.contains(tareaId);
   }
+
   List<Tarea> get tareas => _tareas;
   bool get cargando => _cargando;
   String? get error => _error;
 
-  void _activarRateLimit(
-      int segundos, {
-        required IAException motivo,
-      }) {
+  void _activarRateLimit(int segundos, {required IAException motivo}) {
     final nuevoFin = DateTime.now().add(
       Duration(seconds: segundos > 0 ? segundos : 1),
     );
 
-    if (_finBloqueoIA != null &&
-        _finBloqueoIA!.isAfter(nuevoFin)) {
+    if (_finBloqueoIA != null && _finBloqueoIA!.isAfter(nuevoFin)) {
       return;
     }
 
@@ -94,21 +95,18 @@ class TareasProvider extends ChangeNotifier {
 
     _temporizadorRateLimit = Timer.periodic(
       const Duration(seconds: 1),
-          (_) => _actualizarTiempoEspera(),
+      (_) => _actualizarTiempoEspera(),
     );
   }
+
   void _actualizarTiempoEspera() {
     final fin = _finBloqueoIA;
 
     if (fin == null) return;
 
-    final milisegundos = fin
-        .difference(DateTime.now())
-        .inMilliseconds;
+    final milisegundos = fin.difference(DateTime.now()).inMilliseconds;
 
-    _segundosEsperaIA = milisegundos > 0
-        ? (milisegundos / 1000).ceil()
-        : 0;
+    _segundosEsperaIA = milisegundos > 0 ? (milisegundos / 1000).ceil() : 0;
 
     if (_segundosEsperaIA == 0) {
       _temporizadorRateLimit?.cancel();
@@ -118,40 +116,31 @@ class TareasProvider extends ChangeNotifier {
     }
     notifyListeners();
   }
+
   void _gestionarErrorIA(IAException error) {
     _ultimoErrorIA = error;
 
     if (error is RateLimitException) {
-      _activarRateLimit(
-        error.segundosEspera,
-        motivo: error,
-      );
-
+      _activarRateLimit(error.segundosEspera, motivo: error);
     } else if (error is IAServidorOcupadoException) {
-      _activarRateLimit(
-        error.segundosEspera,
-        motivo: error,
-      );
+      _activarRateLimit(error.segundosEspera, motivo: error);
     }
 
     notifyListeners();
   }
+
   IAException _errorBloqueoActual() {
     if (servidorOcupadoIA) {
-      return IAServidorOcupadoException(
-        segundosEspera: segundosEsperaIA,
-      );
+      return IAServidorOcupadoException(segundosEspera: segundosEsperaIA);
     }
 
-    return RateLimitException(
-      segundosEspera: segundosEsperaIA,
-    );
+    return RateLimitException(segundosEspera: segundosEsperaIA);
   }
+
   Future<Tarea> _analizarTarea(Tarea tarea) async {
     _ultimoErrorIA = null;
 
-    if (analisisRepositorio == null ||
-        tarea.descripcion.trim().isEmpty) {
+    if (analisisRepositorio == null || tarea.descripcion.trim().isEmpty) {
       return tarea.conAnalisis(null);
     }
 
@@ -169,34 +158,27 @@ class TareasProvider extends ChangeNotifier {
       final analisis = await analisisRepositorio!.analizar(
         titulo: tarea.titulo,
         descripcion: tarea.descripcion,
-        materia: obtenerNombreMateria?.call(tarea.materiaId)
-            ?? 'Sin materia',
+        materia: obtenerNombreMateria?.call(tarea.materiaId) ?? 'Sin materia',
       );
 
       return tarea.conAnalisis(analisis);
-
     } on IAException catch (e) {
-
       _gestionarErrorIA(e);
 
       return tarea.conAnalisis(null);
-
     } catch (e, stackTrace) {
-
       debugPrint('ERROR IA: $e');
       debugPrintStack(stackTrace: stackTrace);
 
-      _gestionarErrorIA(
-        const IADesconocidaException(),
-      );
+      _gestionarErrorIA(const IADesconocidaException());
 
       return tarea.conAnalisis(null);
-
     } finally {
       _analizando = false;
       notifyListeners();
     }
   }
+
   Future<void> crear(Tarea tarea) async {
     final analizada = await _analizarTarea(tarea);
 
@@ -215,10 +197,10 @@ class TareasProvider extends ChangeNotifier {
 
     final necesitaAnalisis =
         original == null ||
-            original.titulo != tarea.titulo ||
-            original.descripcion != tarea.descripcion ||
-            original.materiaId != tarea.materiaId ||
-            original.analisisIA == null;
+        original.titulo != tarea.titulo ||
+        original.descripcion != tarea.descripcion ||
+        original.materiaId != tarea.materiaId ||
+        original.analisisIA == null;
 
     final actualizada = necesitaAnalisis
         ? await _analizarTarea(tarea)
@@ -264,30 +246,21 @@ class TareasProvider extends ChangeNotifier {
       final analisis = await analisisRepositorio!.analizar(
         titulo: tarea.titulo,
         descripcion: tarea.descripcion,
-        materia: obtenerNombreMateria?.call(tarea.materiaId)
-            ?? 'Sin materia',
+        materia: obtenerNombreMateria?.call(tarea.materiaId) ?? 'Sin materia',
       );
 
       final actualizada = tarea.conAnalisis(analisis);
 
-      await repositorio.actualizar(
-        usuarioId,
-        actualizada,
-      );
-
+      await repositorio.actualizar(usuarioId, actualizada);
     } on IAException catch (e) {
-
       _gestionarErrorIA(e);
 
       rethrow;
-
     } catch (e, stackTrace) {
-
       debugPrint('ERROR AL REGENERAR IA: $e');
       debugPrintStack(stackTrace: stackTrace);
 
       rethrow;
-
     } finally {
       _regenerando.remove(tarea.id);
       notifyListeners();

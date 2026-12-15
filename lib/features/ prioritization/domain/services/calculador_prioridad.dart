@@ -40,23 +40,15 @@ class CalculadorPrioridad {
     calculadas.sort(_comparar);
 
     return [
-      for (var i = 0; i < calculadas.length; i++) calculadas[i].conPosicion(i + 1),
+      for (var i = 0; i < calculadas.length; i++)
+        calculadas[i].conPosicion(i + 1),
     ];
   }
 
+  TareaPriorizada _calcular(Tarea t, Materia? materia, DateTime hoy) {
+    final dias = _soloFecha(t.fechaEntrega).difference(hoy).inDays;
 
-  TareaPriorizada _calcular(
-      Tarea t,
-      Materia? materia,
-      DateTime hoy,
-      ) {
-    final dias = _soloFecha(t.fechaEntrega)
-        .difference(hoy)
-        .inDays;
-
-    final urgencia = (1 - dias / horizonteDias)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    final urgencia = (1 - dias / horizonteDias).clamp(0.0, 1.0).toDouble();
 
     final importancia = t.importancia.clamp(1, 5) / 5;
     final dificultad = t.dificultad.clamp(1, 5) / 5;
@@ -73,38 +65,31 @@ class CalculadorPrioridad {
     double? factorIA;
 
     if (analisis != null) {
-      factorIA = (
-          (analisis.complejidad + analisis.esfuerzo) / 10
-      ).clamp(0.0, 1.0).toDouble();
+      factorIA = ((analisis.complejidad + analisis.esfuerzo) / 10)
+          .clamp(0.0, 1.0)
+          .toDouble();
     }
 
     final tieneIA = factorIA != null;
 
     // Seleccionar los pesos según la disponibilidad de IA.
     final aportes = <String, double>{
-      'Fecha de entrega':
-      (tieneIA ? pesoUrgenciaIA : pesoUrgencia) *
-          urgencia,
+      'Fecha de entrega': (tieneIA ? pesoUrgenciaIA : pesoUrgencia) * urgencia,
 
       'Importancia':
-      (tieneIA ? pesoImportanciaIA : pesoImportancia) *
-          importancia,
+          (tieneIA ? pesoImportanciaIA : pesoImportancia) * importancia,
 
-      'Dificultad':
-      (tieneIA ? pesoDificultadIA : pesoDificultad) *
-          dificultad,
+      'Dificultad': (tieneIA ? pesoDificultadIA : pesoDificultad) * dificultad,
 
       'Rendimiento en la materia':
-      (tieneIA ? pesoRendimientoIA : pesoRendimiento) *
-          rendimientoBajo,
+          (tieneIA ? pesoRendimientoIA : pesoRendimiento) * rendimientoBajo,
 
-      if (factorIA != null)
-        'Análisis de IA': pesoAnalisisIA * factorIA,
+      if (factorIA != null) 'Análisis de IA': pesoAnalisisIA * factorIA,
     };
 
     final puntaje = aportes.values.fold<double>(
       0,
-          (suma, valor) => suma + valor,
+      (suma, valor) => suma + valor,
     );
 
     return TareaPriorizada(

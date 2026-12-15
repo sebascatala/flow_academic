@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../domain/entities/recomendacion.dart';
 import '../../domain/repositories/recomendacion_repository.dart';
 
@@ -25,7 +26,10 @@ class RecomendacionesProvider extends ChangeNotifier {
 
     try {
       final lista = await repositorio.recomendar(
-          titulo: titulo, descripcion: descripcion, materia: materia);
+        titulo: titulo,
+        descripcion: descripcion,
+        materia: materia,
+      );
       if (lista.isNotEmpty) _cache[clave] = lista;
       if (_actual != clave) return;
       recomendaciones = lista;

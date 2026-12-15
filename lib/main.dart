@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
+
 import 'firebase_options.dart';
 
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/auth/presentation/pages/auth_gate.dart';
-
+import 'features/academic/presentation/pages/materia_form_page.dart';
 import 'features/academic/data/repositories/firestore_materia_repository.dart';
 import 'features/academic/data/repositories/firestore_tarea_repository.dart';
 import 'features/academic/domain/repositories/materia_repository.dart';
@@ -21,7 +22,9 @@ import 'features/academic/presentation/pages/materias_page.dart';
 import 'features/academic/domain/entities/tarea.dart';
 import 'features/ prioritization/domain/repositories/analisis_tarea_repository.dart';
 import 'features/ prioritization/data/repositories/api_analisis_tarea_repository.dart';
+
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+
 import 'features/auth/domain/repositories/auth_repository.dart';
 
 import 'features/recommendations/data/repositories/api_recomendacion_repository.dart';
@@ -29,11 +32,11 @@ import 'features/recommendations/domain/repositories/recomendacion_repository.da
 import 'features/recommendations/presentation/pages/recomendacion_page.dart';
 import 'features/recommendations/presentation/providers/recomendaciones_provider.dart';
 
+import 'core/theme/app_theme.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
@@ -57,17 +60,14 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(
           create: (_) => AuthProvider(
-            authRepository:
-            authRepository ?? FirebaseAuthRepository(),
+            authRepository: authRepository ?? FirebaseAuthRepository(),
           ),
         ),
         Provider<MateriaRepository>(
-          create: (_) =>
-          materiaRepository ?? FirestoreMateriaRepository(),
+          create: (_) => materiaRepository ?? FirestoreMateriaRepository(),
         ),
         Provider<TareaRepository>(
-          create: (_) =>
-          tareaRepository ?? FirestoreTareaRepository(),
+          create: (_) => tareaRepository ?? FirestoreTareaRepository(),
         ),
         Provider<RecomendacionRepository>(
           create: (_) {
@@ -89,8 +89,7 @@ class MyApp extends StatelessWidget {
               return analisisTareaRepository!;
             }
 
-            const urlConfigurada =
-            String.fromEnvironment('API_BASE_URL');
+            const urlConfigurada = String.fromEnvironment('API_BASE_URL');
             final baseUrl = urlConfigurada.isNotEmpty
                 ? urlConfigurada
                 : kIsWeb
@@ -117,13 +116,9 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Flow Academic',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-          useMaterial3: true,
-        ),
+        theme: AppTheme.lightTheme,
         home: const AuthGate(paginaPrincipal: _Sesion()),
       ),
-
     );
   }
 }
@@ -142,11 +137,14 @@ class _Sesion extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(
           create: (c) => RecomendacionesProvider(
-              repositorio: c.read<RecomendacionRepository>()),
+            repositorio: c.read<RecomendacionRepository>(),
+          ),
         ),
         ChangeNotifierProvider(
           create: (c) => MateriasProvider(
-              repositorio: c.read<MateriaRepository>(), usuarioId: usuario.id),
+            repositorio: c.read<MateriaRepository>(),
+            usuarioId: usuario.id,
+          ),
         ),
         ChangeNotifierProvider(
           create: (c) => TareasProvider(
@@ -196,6 +194,7 @@ class _Inicio extends StatelessWidget {
       ),
     );
   }
+
   Future<void> _editarTarea(BuildContext context, Tarea tarea) {
     final materias = context.read<MateriasProvider>().materias;
     final tareas = context.read<TareasProvider>();
@@ -214,11 +213,11 @@ class _Inicio extends StatelessWidget {
       ),
     );
   }
+
   void _verRecomendaciones(BuildContext context, Tarea tarea) {
-    final coincidencias = context
-        .read<MateriasProvider>()
-        .materias
-        .where((m) => m.id == tarea.materiaId);
+    final coincidencias = context.read<MateriasProvider>().materias.where(
+      (m) => m.id == tarea.materiaId,
+    );
     final materia = coincidencias.isEmpty ? '' : coincidencias.first.nombre;
     final provider = context.read<RecomendacionesProvider>();
 
@@ -236,12 +235,65 @@ class _Inicio extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _nuevaMateria(BuildContext context) async {
+    final materias = context.read<MateriasProvider>();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MateriaFormPage(onGuardar: materias.crear),
+      ),
+    );
+  }
+
   Future<void> _nuevaTarea(BuildContext context) async {
-    final materias = context.read<MateriasProvider>().materias;
+    final materiasProvider = context.read<MateriasProvider>();
+
+    if (materiasProvider.cargando) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Estamos cargando tus materias.')),
+      );
+      return;
+    }
+
+    if (materiasProvider.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No pudimos cargar tus materias.')),
+      );
+      return;
+    }
+
+    final materias = materiasProvider.materias;
+
     if (materias.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Primero registra una materia para poder crear tareas.')));
-      _abrirMaterias(context);
+      final crearMateria = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Empecemos por una materia'),
+          content: const Text(
+            'Para organizar tus tareas, primero necesitas '
+            'registrar una materia.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Ahora no'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Crear materia'),
+            ),
+          ],
+        ),
+      );
+
+      if (!context.mounted) return;
+
+      if (crearMateria == true) {
+        await _nuevaMateria(context);
+      }
+
       return;
     }
 
@@ -269,10 +321,13 @@ class _Inicio extends StatelessWidget {
     if (idCreada == null) return;
     final puesto = prioridades.posicionDe(idCreada!);
     if (puesto != null) {
-      mensajero.showSnackBar(SnackBar(
-        content: Text(
-            'Tarea guardada. Quedó en el puesto $puesto de ${prioridades.prioridades.length}.'),
-      ));
+      mensajero.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Tarea guardada. Quedó en el puesto $puesto de ${prioridades.prioridades.length}.',
+          ),
+        ),
+      );
     }
   }
 
@@ -280,8 +335,13 @@ class _Inicio extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListaPrioridadesPage(
       onNuevaTarea: () => _nuevaTarea(context),
+
+      onNuevaMateria: () => _nuevaMateria(context),
+
       onEditar: (tarea) => _editarTarea(context, tarea),
+
       onVerRecomendaciones: (tarea) => _verRecomendaciones(context, tarea),
+
       acciones: [
         IconButton(
           icon: const Icon(Icons.menu_book_outlined),

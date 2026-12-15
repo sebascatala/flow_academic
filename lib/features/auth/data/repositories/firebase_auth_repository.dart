@@ -12,8 +12,8 @@ class FirebaseAuthRepository implements AuthRepository {
   FirebaseAuthRepository({
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
-  })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
   Stream<Usuario?> get authStateChanges {
@@ -81,7 +81,10 @@ class FirebaseAuthRepository implements AuthRepository {
     );
 
     try {
-      await _firestore.collection('usuarios').doc(uid).set(nuevoUsuario.toMap());
+      await _firestore
+          .collection('usuarios')
+          .doc(uid)
+          .set(nuevoUsuario.toMap());
     } catch (_) {
       // Si falla el guardado, se borra la cuenta para no dejar un usuario sin datos
       await credential.user!.delete();

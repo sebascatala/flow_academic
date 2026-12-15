@@ -9,9 +9,7 @@ import '../../domain/repositories/analisis_tarea_repository.dart';
 import '../../domain/exceptions/rate_limit_exception.dart';
 import '../../domain/exceptions/ia_exception.dart';
 
-class ApiAnalisisTareaRepository
-  implements AnalisisTareaRepository {
-
+class ApiAnalisisTareaRepository implements AnalisisTareaRepository {
   final String baseUrl;
   final Future<String?> Function() obtenerToken;
   final http.Client? clienteHttp;
@@ -28,7 +26,6 @@ class ApiAnalisisTareaRepository
     required String descripcion,
     required String materia,
   }) async {
-
     final token = await obtenerToken();
 
     if (token == null || token.isEmpty) {
@@ -51,13 +48,9 @@ class ApiAnalisisTareaRepository
           'descripcion': descripcion,
           'materia': materia,
         }),
-      ).timeout(
-        const Duration(seconds: 45),
-      );
-
+      ).timeout(const Duration(seconds: 45));
     } on TimeoutException {
       throw const IATimeoutException();
-
     } on http.ClientException {
       throw const IAConexionException();
     }
@@ -67,26 +60,19 @@ class ApiAnalisisTareaRepository
     }
 
     try {
-
-      final datos = jsonDecode(
-        utf8.decode(respuesta.bodyBytes),
-      ) as Map<String, dynamic>;
+      final datos =
+          jsonDecode(utf8.decode(respuesta.bodyBytes)) as Map<String, dynamic>;
 
       return AnalisisTareaModel.fromMap(datos);
-
     } catch (_) {
       throw const IARespuestaInvalidaException();
     }
   }
 
-  IAException _interpretarError(
-      http.Response respuesta,
-      ) {
-
+  IAException _interpretarError(http.Response respuesta) {
     final codigo = _obtenerCodigoError(respuesta);
 
     switch (respuesta.statusCode) {
-
       case 401:
         return const IAAutenticacionException();
 
@@ -116,9 +102,7 @@ class ApiAnalisisTareaRepository
         return const IADesconocidaException();
 
       case 503:
-
         switch (codigo) {
-
           case 'IA_CUOTA_AGOTADA':
             return const IACuotaAgotadaException();
 
@@ -143,22 +127,14 @@ class ApiAnalisisTareaRepository
     }
   }
 
-  String? _obtenerCodigoError(
-      http.Response respuesta,
-      ) {
-
+  String? _obtenerCodigoError(http.Response respuesta) {
     try {
-
-      final datos = jsonDecode(
-        utf8.decode(respuesta.bodyBytes),
-      );
+      final datos = jsonDecode(utf8.decode(respuesta.bodyBytes));
 
       if (datos is Map<String, dynamic>) {
-
         final detalle = datos['detail'];
 
         if (detalle is Map<String, dynamic>) {
-
           final codigo = detalle['codigo'];
 
           if (codigo is String) {
@@ -166,7 +142,6 @@ class ApiAnalisisTareaRepository
           }
         }
       }
-
     } catch (_) {
       return null;
     }
@@ -175,15 +150,13 @@ class ApiAnalisisTareaRepository
   }
 
   int _obtenerSegundosEspera(
-      http.Response respuesta, {
-        required int valorPredeterminado,
-      }) {
-
+    http.Response respuesta, {
+    required int valorPredeterminado,
+  }) {
     final retryAfter = respuesta.headers['retry-after'];
 
-    final segundos = int.tryParse(
-      retryAfter?.trim() ?? '',
-    ) ?? valorPredeterminado;
+    final segundos =
+        int.tryParse(retryAfter?.trim() ?? '') ?? valorPredeterminado;
 
     return segundos > 0 ? segundos : 1;
   }

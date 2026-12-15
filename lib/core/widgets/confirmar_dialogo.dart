@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 Future<bool> confirmarEliminacion(
-    BuildContext context, {
-      required String titulo,
-      required String mensaje,
-    }) async {
+  BuildContext context, {
+  required String titulo,
+  required String mensaje,
+}) async {
   final respuesta = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(

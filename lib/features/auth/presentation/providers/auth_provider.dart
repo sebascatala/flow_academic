@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../domain/entities/usuario.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -15,19 +16,13 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _usuario = await authRepository.signIn(
-        email: email,
-        password: password,
-      );
+      _usuario = await authRepository.signIn(email: email, password: password);
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
     } finally {
@@ -66,6 +61,7 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
   Future<void> cargarSesion() async {
     try {
       _usuario = await authRepository.getCurrentUser();

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/auth_provider.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -55,9 +56,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = context
-        .watch<AuthProvider>()
-        .isLoading;
+    final isLoading = context.watch<AuthProvider>().isLoading;
 
     return Scaffold(
       appBar: AppBar(
@@ -77,13 +76,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 children: [
                   Text(
                     'Crea tu cuenta académica',
-                    style: Theme
-                        .of(context)
-                        .textTheme
-                        .headlineSmall
-                        ?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 24),
                   TextFormField(
@@ -93,10 +87,9 @@ class _RegisterPageState extends State<RegisterPage> {
                       prefixIcon: Icon(Icons.person_outline),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) =>
-                    value == null || value
-                        .trim()
-                        .isEmpty ? 'Ingresa tu nombre' : null,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Ingresa tu nombre'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -107,8 +100,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       prefixIcon: Icon(Icons.email_outlined),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) =>
-                    value == null || !value.contains('@')
+                    validator: (value) => value == null || !value.contains('@')
                         ? 'Ingresa un correo válido'
                         : null,
                   ),
@@ -120,10 +112,9 @@ class _RegisterPageState extends State<RegisterPage> {
                       prefixIcon: Icon(Icons.school_outlined),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) =>
-                    value == null || value
-                        .trim()
-                        .isEmpty ? 'Ingresa tu carrera' : null,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Ingresa tu carrera'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -135,16 +126,16 @@ class _RegisterPageState extends State<RegisterPage> {
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscurePassword ? Icons.visibility_off : Icons
-                              .visibility,
+                          _obscurePassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
                         ),
                         onPressed: () {
                           setState(() => _obscurePassword = !_obscurePassword);
                         },
                       ),
                     ),
-                    validator: (value) =>
-                    value == null || value.length < 6
+                    validator: (value) => value == null || value.length < 6
                         ? 'Mínimo 6 caracteres'
                         : null,
                   ),
@@ -156,13 +147,17 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     child: isLoading
                         ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
-                    )
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : const Text(
-                        'Registrarse', style: TextStyle(fontSize: 16)),
+                            'Registrarse',
+                            style: TextStyle(fontSize: 16),
+                          ),
                   ),
                 ],
               ),

@@ -18,10 +18,6 @@ class UsuarioModel extends Usuario {
   }
 
   Map<String, dynamic> toMap() {
-    return {
-      'nombre': nombre,
-      'email': email,
-      'carrera': carrera,
-    };
+    return {'nombre': nombre, 'email': email, 'carrera': carrera};
   }
 }

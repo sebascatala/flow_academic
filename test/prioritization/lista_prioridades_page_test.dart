@@ -177,6 +177,7 @@ void main() {
         List<Tarea> tareas = const [],
         bool emitirDatos = true,
         VoidCallback? onNuevaTarea,
+        VoidCallback? onNuevaMateria,
         void Function(Tarea)? onEditar,
         void Function(Tarea)? onVerRecomendaciones,
       }) async {
@@ -201,6 +202,7 @@ void main() {
         child: MaterialApp(
           home: ListaPrioridadesPage(
             onNuevaTarea: onNuevaTarea ?? () {},
+            onNuevaMateria: () {},
             onEditar: onEditar ?? (_) {},
             onVerRecomendaciones: onVerRecomendaciones ?? (_) {},
           ),
@@ -281,32 +283,43 @@ void main() {
           );
         });
 
-    testWidgets('WL-02 Muestra el estado sin tareas',
-            (tester) async {
-          await montarPantalla(tester);
+    testWidgets(
+      'WL-02 Muestra el estado sin tareas',
+          (tester) async {
+        await montarPantalla(tester);
 
-          expect(prioridadesProvider.cargando, isFalse);
-          expect(prioridadesProvider.prioridades, isEmpty);
+        expect(prioridadesProvider.cargando, isFalse);
+        expect(prioridadesProvider.prioridades, isEmpty);
 
-          expect(
-            find.text('No tienes tareas pendientes'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Un espacio para empezar.'),
+          findsOneWidget,
+        );
 
-          expect(
-            find.text(
-              'Cuando registres una tarea, '
-                  'aquí verás cuál atender primero.',
-            ),
-            findsOneWidget,
-          );
+        expect(
+          find.text('No tienes tareas pendientes.'),
+          findsOneWidget,
+        );
 
-          expect(
-            find.text('Nueva tarea'),
-            findsWidgets,
-          );
-        });
+        expect(
+          find.text(
+            'Cuando estés listo, utiliza el botón Crear '
+                'para organizar tus responsabilidades.',
+          ),
+          findsOneWidget,
+        );
 
+        expect(
+          find.text('Crear'),
+          findsOneWidget,
+        );
+
+        expect(
+          find.byType(FloatingActionButton),
+          findsOneWidget,
+        );
+      },
+    );
     testWidgets('WL-03 Muestra errores de carga',
             (tester) async {
           await montarPantalla(
@@ -384,27 +397,30 @@ void main() {
           );
         });
 
-    testWidgets('WL-05 Ejecuta la accion nueva tarea',
-            (tester) async {
-          int llamadas = 0;
+    testWidgets(
+      'WL-05 Ejecuta la accion nueva tarea',
+          (tester) async {
+        int llamadas = 0;
 
-          await montarPantalla(
-            tester,
-            onNuevaTarea: () => llamadas++,
-          );
+        await montarPantalla(
+          tester,
+          onNuevaTarea: () => llamadas++,
+        );
 
-          final boton = find.widgetWithText(
-            FilledButton,
-            'Nueva tarea',
-          );
+        await tester.tap(find.text('Crear'));
+        await tester.pumpAndSettle();
 
-          expect(boton, findsOneWidget);
+        expect(
+          find.text('Nueva tarea'),
+          findsOneWidget,
+        );
 
-          await tester.tap(boton);
-          await tester.pumpAndSettle();
+        await tester.tap(find.text('Nueva tarea'));
+        await tester.pumpAndSettle();
 
-          expect(llamadas, 1);
-        });
+        expect(llamadas, 1);
+      },
+    );
   });
 
   // ====================================================
@@ -569,7 +585,7 @@ void main() {
           );
 
           expect(
-            find.text('No tienes tareas pendientes'),
+            find.text('No tienes tareas pendientes.'),
             findsOneWidget,
           );
         });
@@ -674,7 +690,7 @@ void main() {
           );
 
           expect(
-            find.text('No tienes tareas pendientes'),
+            find.text('No tienes tareas pendientes.'),
             findsOneWidget,
           );
         });
@@ -717,5 +733,30 @@ void main() {
             0,
           );
         });
+    testWidgets(
+      'WL-14 Ejecuta la accion nueva materia',
+          (tester) async {
+        int llamadas = 0;
+
+        await montarPantalla(
+          tester,
+          onNuevaMateria: () => llamadas++,
+        );
+
+        await tester.tap(find.text('Crear'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Nueva materia'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Nueva materia'));
+        await tester.pumpAndSettle();
+
+        expect(llamadas, 1);
+      },
+    );
   });
+
 }

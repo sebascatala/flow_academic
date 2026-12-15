@@ -1,23 +1,27 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../../domain/entities/materia.dart';
 import '../../domain/repositories/materia_repository.dart';
 
 class MateriasProvider extends ChangeNotifier {
   MateriasProvider({required this.repositorio, required this.usuarioId}) {
-    _sub = repositorio.observarMaterias(usuarioId).listen(
+    _sub = repositorio
+        .observarMaterias(usuarioId)
+        .listen(
           (lista) {
-        _materias = lista;
-        _cargando = false;
-        _error = null;
-        notifyListeners();
-      },
-      onError: (_) {
-        _cargando = false;
-        _error = 'No se pudieron cargar las materias.';
-        notifyListeners();
-      },
-    );
+            _materias = lista;
+            _cargando = false;
+            _error = null;
+            notifyListeners();
+          },
+          onError: (_) {
+            _cargando = false;
+            _error = 'No se pudieron cargar las materias.';
+            notifyListeners();
+          },
+        );
   }
 
   final MateriaRepository repositorio;

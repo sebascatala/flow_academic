@@ -1,9 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flow_academic/features/academic/domain/entities/materia.dart';
 import 'package:flow_academic/features/academic/domain/entities/tarea.dart';
 import 'package:flow_academic/features/academic/domain/repositories/materia_repository.dart';
 import 'package:flow_academic/features/academic/domain/repositories/tarea_repository.dart';
+
 import '../../domain/entities/tarea_priorizada.dart';
 import '../../domain/services/calculador_prioridad.dart';
 
@@ -14,22 +16,18 @@ class PrioridadesProvider extends ChangeNotifier {
     required this.usuarioId,
     this.calculador = const CalculadorPrioridad(),
   }) {
-    _subTareas = tareaRepositorio.observarTareas(usuarioId).listen(
-          (lista) {
-        _tareas = lista;
-        _tareasListas = true;
-        _recalcular();
-      },
-      onError: (_) => _fallar(),
-    );
-    _subMaterias = materiaRepositorio.observarMaterias(usuarioId).listen(
-          (lista) {
-        _materias = lista;
-        _materiasListas = true;
-        _recalcular();
-      },
-      onError: (_) => _fallar(),
-    );
+    _subTareas = tareaRepositorio.observarTareas(usuarioId).listen((lista) {
+      _tareas = lista;
+      _tareasListas = true;
+      _recalcular();
+    }, onError: (_) => _fallar());
+    _subMaterias = materiaRepositorio.observarMaterias(usuarioId).listen((
+      lista,
+    ) {
+      _materias = lista;
+      _materiasListas = true;
+      _recalcular();
+    }, onError: (_) => _fallar());
   }
 
   final TareaRepository tareaRepositorio;

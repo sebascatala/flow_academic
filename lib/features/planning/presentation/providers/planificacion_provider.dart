@@ -11,6 +11,7 @@ import '../../domain/entities/disponibilidad_semanal.dart';
 import '../../domain/entities/resultado_planificacion.dart';
 import '../../domain/entities/sesion_trabajo.dart';
 import '../../domain/services/motor_planificacion.dart';
+import '../../domain/repositories/sesion_repository.dart';
 
 import 'disponibilidad_provider.dart';
 
@@ -19,12 +20,16 @@ class PlanificacionProvider extends ChangeNotifier {
     required this.tareasProvider,
     required this.prioridadesProvider,
     required this.disponibilidadProvider,
+    required this.sesionRepository,
+    required this.usuarioId,
     this.motor = const MotorPlanificacion(),
     DateTime Function()? reloj,
   }) : _reloj = reloj ?? DateTime.now {
     tareasProvider.addListener(_programarRecalculo);
     prioridadesProvider.addListener(_programarRecalculo);
     disponibilidadProvider.addListener(_programarRecalculo);
+
+    _observarSesiones();
 
     _recalcular();
 
@@ -33,11 +38,21 @@ class PlanificacionProvider extends ChangeNotifier {
           (_) => _programarRecalculo(),
     );
   }
-
   final TareasProvider tareasProvider;
   final PrioridadesProvider prioridadesProvider;
   final DisponibilidadProvider disponibilidadProvider;
+  final SesionRepository sesionRepository;
+  final String usuarioId;
 
+  StreamSubscription<List<SesionTrabajo>>? _sesionesSub;
+
+  List<SesionTrabajo> _sesionesGuardadas = [];
+
+  bool _sesionesCargadas = false;
+  bool _sincronizando = false;
+  bool _recalculoPendiente = false;
+
+  String? _errorSesiones;
   final MotorPlanificacion motor;
   final DateTime Function() _reloj;
 
@@ -59,7 +74,10 @@ class PlanificacionProvider extends ChangeNotifier {
   // GETTERS
 
   bool get cargando => _cargando;
+  bool get sincronizando => _sincronizando;
 
+  List<SesionTrabajo> get sesionesGuardadas =>
+      List.unmodifiable(_sesionesGuardadas);
   String? get error => _error;
 
   DateTime? get ultimaActualizacion =>
@@ -94,7 +112,31 @@ class PlanificacionProvider extends ChangeNotifier {
 
   int get minutosSinPlanificar =>
       _resultado.minutosSinPlanificar;
+// PERSISTENCIA DE SESIONES
 
+  void _observarSesiones() {
+    _sesionesSub = sesionRepository
+        .observar(usuarioId)
+        .listen(
+          (lista) {
+        if (_disposed) return;
+
+        _sesionesGuardadas = lista;
+        _sesionesCargadas = true;
+        _errorSesiones = null;
+
+        _programarRecalculo();
+      },
+      onError: (Object error) {
+        if (_disposed) return;
+
+        _errorSesiones =
+        'No se pudieron recuperar las sesiones.';
+
+        _programarRecalculo();
+      },
+    );
+  }
   // RECÁLCULO AUTOMÁTICO
 
   void _programarRecalculo() {
@@ -115,41 +157,117 @@ class PlanificacionProvider extends ChangeNotifier {
 
     _recalcular();
   }
-
-  void _recalcular() {
+  Future<void> completarSesion(
+      String sesionId,
+      ) async {
     if (_disposed) return;
+
+    await sesionRepository.completar(
+      usuarioId: usuarioId,
+      sesionId: sesionId,
+    );
+
+    if (!_disposed) {
+      _programarRecalculo();
+    }
+  }
+  Future<void> _sincronizarSesiones({
+    required List<SesionTrabajo> nuevas,
+    required List<SesionTrabajo> anteriores,
+    required DateTime ahora,
+  }) async {
+    final anterioresPorId = {
+      for (final sesion in anteriores)
+        sesion.identidad: sesion,
+    };
+
+    final nuevasPorId = {
+      for (final sesion in nuevas)
+        sesion.identidad: sesion,
+    };
+
+    final guardar = <SesionTrabajo>[];
+    final eliminar = <String>[];
+
+    for (final nueva in nuevas) {
+      final anterior =
+      anterioresPorId[nueva.identidad];
+
+      if (anterior == null) {
+        guardar.add(nueva);
+        continue;
+      }
+
+      if (anterior.estadoEn(ahora) !=
+          EstadoSesion.pendiente) {
+        continue;
+      }
+
+      if (!_mismaSesion(anterior, nueva)) {
+        guardar.add(nueva);
+      }
+    }
+
+    for (final anterior in anteriores) {
+      if (anterior.estadoEn(ahora) !=
+          EstadoSesion.pendiente) {
+        continue;
+      }
+
+      if (!nuevasPorId.containsKey(
+        anterior.identidad,
+      )) {
+        eliminar.add(anterior.identidad);
+      }
+    }
+
+    if (guardar.isEmpty && eliminar.isEmpty) {
+      return;
+    }
+
+    await sesionRepository.guardarCambios(
+      usuarioId: usuarioId,
+      sesiones: guardar,
+      idsEliminar: eliminar,
+    );
+  }
+  Future<void> _recalcular() async {
+    if (_disposed) return;
+
+    if (_sincronizando) {
+      _recalculoPendiente = true;
+      return;
+    }
 
     final errorOrigen =
         tareasProvider.error ??
             prioridadesProvider.error ??
-            disponibilidadProvider.error;
+            disponibilidadProvider.error ??
+            _errorSesiones;
 
     if (errorOrigen != null) {
       _cargando = false;
       _error = errorOrigen;
 
-      _limpiarResultado();
-
       notifyListeners();
-
       return;
     }
 
     final esperandoDatos =
         tareasProvider.cargando ||
             prioridadesProvider.cargando ||
-            disponibilidadProvider.cargando;
+            disponibilidadProvider.cargando ||
+            !_sesionesCargadas;
 
     if (esperandoDatos) {
       _cargando = true;
       _error = null;
 
-      _limpiarResultado();
-
       notifyListeners();
-
       return;
     }
+
+    _sincronizando = true;
 
     try {
       final prioridades = <String, double>{
@@ -160,81 +278,81 @@ class PlanificacionProvider extends ChangeNotifier {
 
       final ahora = _reloj();
 
-      _resultado = motor.planificar(
+      final anteriores =
+      List<SesionTrabajo>.of(_sesionesGuardadas);
+
+      // Conservar sesiones que no pueden reprogramarse.
+      final conservadas = anteriores
+          .where(
+            (sesion) =>
+        sesion.estadoEn(ahora) !=
+            EstadoSesion.pendiente,
+      )
+          .map(
+            (sesion) => sesion.actualizarEstado(ahora),
+      )
+          .toList();
+
+      // Generar una nueva planificación.
+      final plan = motor.planificar(
         tareas: tareasProvider.tareas,
         disponibilidad: disponibilidad,
         prioridades: prioridades,
         desde: ahora,
+        sesionesExistentes: conservadas,
+      );
+
+      // Combinar historial y nuevas sesiones.
+      final combinadasPorId = <String, SesionTrabajo>{
+        for (final sesion in plan.sesiones)
+          sesion.identidad: sesion,
+        for (final sesion in conservadas)
+          sesion.identidad: sesion,
+      };
+
+      final combinadas = combinadasPorId.values.toList()
+        ..sort(
+              (a, b) => a.inicio.compareTo(b.inicio),
+        );
+
+      await _sincronizarSesiones(
+        nuevas: combinadas,
+        anteriores: anteriores,
+        ahora: ahora,
+      );
+
+      if (_disposed) return;
+
+      _resultado = ResultadoPlanificacion(
+        sesiones: combinadas,
+        alertas: plan.alertas,
       );
 
       _ultimaActualizacion = ahora;
-
       _cargando = false;
       _error = null;
 
     } catch (e, stackTrace) {
       debugPrint('ERROR PLANIFICACIÓN: $e');
 
-      debugPrintStack(
-        stackTrace: stackTrace,
-      );
+      debugPrintStack(stackTrace: stackTrace);
 
-      _limpiarResultado();
+      if (!_disposed) {
+        _cargando = false;
+        _error = 'No pudimos sincronizar tu planificación.';
+      }
+    } finally {
+      _sincronizando = false;
 
-      _cargando = false;
+      if (!_disposed) {
+        notifyListeners();
 
-      _error =
-      'No pudimos generar tu planificación.';
-    }
-    debugPrint('========== PLANIFICACIÓN ==========');
-
-    for (final tarea in tareasProvider.tareas) {
-      final sesionesTarea = _resultado.sesiones
-          .where((s) => s.tareaId == tarea.id)
-          .toList();
-
-      final minutosPlanificados = sesionesTarea.fold<int>(
-        0,
-            (total, s) => total + s.duracionMinutos,
-      );
-
-      debugPrint(
-        '${tarea.titulo} | '
-            'Estado: ${tarea.estado.name} | '
-            'Estimación: ${tarea.duracionEstimadaMinutos} min | '
-            'Restante: ${tarea.duracionRestanteMinutos} min | '
-            'Fragmentación: ${tarea.permiteFragmentacion} | '
-            'Entrega: ${tarea.fechaEntrega} | '
-            'Sesiones nuevas: ${sesionesTarea.length} | '
-            'Planificado: $minutosPlanificados min',
-      );
-
-      for (final sesion in sesionesTarea) {
-        debugPrint(
-          '  ${sesion.inicio} -> ${sesion.fin}',
-        );
+        if (_recalculoPendiente) {
+          _recalculoPendiente = false;
+          _programarRecalculo();
+        }
       }
     }
-
-    for (final alerta in _resultado.alertas) {
-      debugPrint(
-        'ALERTA: ${alerta.tareaId} | '
-            '${alerta.motivo} | '
-            'Pendiente: ${alerta.minutosPendientes} min',
-      );
-    }
-
-    debugPrint('===================================');
-    notifyListeners();
-  }
-
-  void _limpiarResultado() {
-    _resultado = ResultadoPlanificacion(
-      sesiones: [],
-      alertas: [],
-    );
-
-    _ultimaActualizacion = null;
   }
 
   // CONSULTAS DE TAREAS
@@ -379,12 +497,24 @@ class PlanificacionProvider extends ChangeNotifier {
     ).clamp(0.0, 1.0).toDouble();
   }
 
+  bool _mismaSesion(
+      SesionTrabajo a,
+      SesionTrabajo b,
+      ) {
+    return a.identidad == b.identidad &&
+        a.tareaId == b.tareaId &&
+        a.inicio == b.inicio &&
+        a.fin == b.fin &&
+        a.estado == b.estado &&
+        a.fechaCompletada == b.fechaCompletada;
+  }
   @override
   void dispose() {
     _disposed = true;
 
     _temporizador?.cancel();
     _debounce?.cancel();
+    _sesionesSub?.cancel();
 
     tareasProvider.removeListener(
       _programarRecalculo,

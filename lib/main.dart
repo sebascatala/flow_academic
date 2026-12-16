@@ -204,10 +204,10 @@ class _Sesion extends StatelessWidget {
         ChangeNotifierProvider(
           create: (c) => PlanificacionProvider(
             tareasProvider: c.read<TareasProvider>(),
-            prioridadesProvider:
-            c.read<PrioridadesProvider>(),
-            disponibilidadProvider:
-            c.read<DisponibilidadProvider>(),
+            prioridadesProvider: c.read<PrioridadesProvider>(),
+            disponibilidadProvider: c.read<DisponibilidadProvider>(),
+            sesionRepository: c.read<SesionRepository>(),
+            usuarioId: usuario.id,
           ),
         ),
       ],

@@ -10,6 +10,7 @@ class AppShell extends StatefulWidget {
     required this.prioridades,
     required this.materias,
     required this.calendario,
+    required this.perfil,
     required this.onLogout,
     this.floatingActionButton,
   });
@@ -17,6 +18,8 @@ class AppShell extends StatefulWidget {
   final Widget prioridades;
   final Widget materias;
   final Widget calendario;
+  final Widget perfil;
+
   final VoidCallback onLogout;
   final Widget? floatingActionButton;
 
@@ -41,7 +44,11 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= desktopBreakpoint;
+        final isDesktop =
+            constraints.maxWidth >= desktopBreakpoint;
+
+        final esPerfil =
+            _selectedSection == AppSection.perfil;
 
         final navigation = AppNavigation(
           selectedSection: _selectedSection,
@@ -56,15 +63,21 @@ class _AppShellState extends State<AppShell> {
           appBar: isDesktop
               ? null
               : AppBar(
-                  title: const AppBrand(),
-                  actions: [
-                    IconButton(
-                      tooltip: 'Cerrar sesión',
-                      icon: const Icon(Icons.logout_rounded),
-                      onPressed: widget.onLogout,
-                    ),
-                  ],
+            title: const AppBrand(),
+
+            actions: [
+              if (!esPerfil)
+                IconButton(
+                  tooltip: 'Cerrar sesión',
+
+                  icon: const Icon(
+                    Icons.logout_rounded,
+                  ),
+
+                  onPressed: widget.onLogout,
                 ),
+            ],
+          ),
 
           body: Row(
             children: [
@@ -72,21 +85,27 @@ class _AppShellState extends State<AppShell> {
 
               Expanded(
                 key: const ValueKey('app-content'),
+
                 child: IndexedStack(
                   index: _selectedSection.index,
+
                   children: [
                     widget.prioridades,
                     widget.materias,
                     widget.calendario,
+                    widget.perfil,
                   ],
                 ),
               ),
             ],
           ),
 
-          bottomNavigationBar: isDesktop ? null : navigation,
+          bottomNavigationBar:
+          isDesktop ? null : navigation,
 
-          floatingActionButton: widget.floatingActionButton,
+          floatingActionButton: esPerfil
+              ? null
+              : widget.floatingActionButton,
         );
       },
     );

@@ -14,9 +14,14 @@ import '../widgets/calendario_mensual.dart';
 import '../widgets/agenda_diaria.dart';
 
 class CalendarioPage extends StatefulWidget {
-  const CalendarioPage({super.key, required this.onEditar});
+  const CalendarioPage({
+    super.key,
+    required this.onEditar,
+    this.onFechaSeleccionada,
+  });
 
   final ValueChanged<Tarea> onEditar;
+  final ValueChanged<DateTime>? onFechaSeleccionada;
 
   @override
   State<CalendarioPage> createState() => _CalendarioPageState();
@@ -58,6 +63,8 @@ class _CalendarioPageState extends State<CalendarioPage> {
 
       _fechaSeleccionada = DateTime(_mesVisible.year, _mesVisible.month, dia);
     });
+
+    widget.onFechaSeleccionada?.call(_fechaSeleccionada);
   }
 
   void _irAHoy() {
@@ -67,6 +74,8 @@ class _CalendarioPageState extends State<CalendarioPage> {
       _mesVisible = DateTime(hoy.year, hoy.month);
       _fechaSeleccionada = _soloFecha(hoy);
     });
+
+    widget.onFechaSeleccionada?.call(_fechaSeleccionada);
   }
 
   void _seleccionarFecha(DateTime fecha) {
@@ -74,6 +83,8 @@ class _CalendarioPageState extends State<CalendarioPage> {
       _fechaSeleccionada = _soloFecha(fecha);
       _mesVisible = DateTime(fecha.year, fecha.month);
     });
+
+    widget.onFechaSeleccionada?.call(_fechaSeleccionada);
   }
 
   Map<DateTime, List<Tarea>> _agruparTareas(List<Tarea> tareas) {

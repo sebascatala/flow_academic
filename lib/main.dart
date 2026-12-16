@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
 
 import 'firebase_options.dart';
-
+import 'features/profile/presentation/pages/perfil_page.dart';
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/auth/presentation/pages/auth_gate.dart';
@@ -326,16 +326,27 @@ class _Inicio extends StatelessWidget {
     return AppShell(
       prioridades: ListaPrioridadesPage(
         onNuevaTarea: () => _nuevaTarea(context),
+
         onNuevaMateria: () => _nuevaMateria(context),
-        onEditar: (tarea) => _editarTarea(context, tarea),
-        onVerRecomendaciones: (tarea) => _verRecomendaciones(context, tarea),
+
+        onEditar: (tarea) =>
+            _editarTarea(context, tarea),
+
+        onVerRecomendaciones: (tarea) =>
+            _verRecomendaciones(context, tarea),
       ),
 
-      materias: const MateriasPage(),
+      materias: MateriasPage(
+        onEditarTarea: (tarea) =>
+            _editarTarea(context, tarea),
+      ),
 
       calendario: CalendarioPage(
-        onEditar: (tarea) => _editarTarea(context, tarea),
+        onEditar: (tarea) =>
+            _editarTarea(context, tarea),
       ),
+
+      perfil: const PerfilPage(),
 
       onLogout: () {
         context.read<AuthProvider>().signOut();
@@ -343,6 +354,7 @@ class _Inicio extends StatelessWidget {
 
       floatingActionButton: AppCreateMenu(
         onNuevaTarea: () => _nuevaTarea(context),
+
         onNuevaMateria: () => _nuevaMateria(context),
       ),
     );

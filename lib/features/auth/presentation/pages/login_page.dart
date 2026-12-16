@@ -39,7 +39,7 @@ class _LoginPageState extends State<LoginPage> {
 
     await authProvider.signIn(
       email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
+      password: _passwordController.text,
     );
 
     if (!mounted) return;

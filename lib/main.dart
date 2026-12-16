@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
-
+import 'package:flow_academic/features/planning/domain/repositories/sesion_repository.dart';
+import 'package:flow_academic/features/planning/data/repositories/firestore_sesion_repository.dart';
 import 'firebase_options.dart';
 import 'features/profile/presentation/pages/perfil_page.dart';
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
@@ -54,6 +55,7 @@ class MyApp extends StatelessWidget {
   final TareaRepository? tareaRepository;
   final AnalisisTareaRepository? analisisTareaRepository;
   final DisponibilidadRepository? disponibilidadRepository;
+  final SesionRepository? sesionRepository;
 
   const MyApp({
     super.key,
@@ -62,6 +64,7 @@ class MyApp extends StatelessWidget {
     this.tareaRepository,
     this.analisisTareaRepository,
     this.disponibilidadRepository,
+    this.sesionRepository,
   });
 
   @override
@@ -72,6 +75,10 @@ class MyApp extends StatelessWidget {
           create: (_) => AuthProvider(
             authRepository: authRepository ?? FirebaseAuthRepository(),
           ),
+        ),
+        Provider<SesionRepository>(
+          create: (_) =>
+          sesionRepository ?? FirestoreSesionRepository(),
         ),
         Provider<MateriaRepository>(
           create: (_) => materiaRepository ?? FirestoreMateriaRepository(),

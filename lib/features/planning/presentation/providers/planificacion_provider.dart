@@ -171,6 +171,7 @@ class PlanificacionProvider extends ChangeNotifier {
 
       _cargando = false;
       _error = null;
+
     } catch (e, stackTrace) {
       debugPrint('ERROR PLANIFICACIÓN: $e');
 
@@ -185,7 +186,45 @@ class PlanificacionProvider extends ChangeNotifier {
       _error =
       'No pudimos generar tu planificación.';
     }
+    debugPrint('========== PLANIFICACIÓN ==========');
 
+    for (final tarea in tareasProvider.tareas) {
+      final sesionesTarea = _resultado.sesiones
+          .where((s) => s.tareaId == tarea.id)
+          .toList();
+
+      final minutosPlanificados = sesionesTarea.fold<int>(
+        0,
+            (total, s) => total + s.duracionMinutos,
+      );
+
+      debugPrint(
+        '${tarea.titulo} | '
+            'Estado: ${tarea.estado.name} | '
+            'Estimación: ${tarea.duracionEstimadaMinutos} min | '
+            'Restante: ${tarea.duracionRestanteMinutos} min | '
+            'Fragmentación: ${tarea.permiteFragmentacion} | '
+            'Entrega: ${tarea.fechaEntrega} | '
+            'Sesiones nuevas: ${sesionesTarea.length} | '
+            'Planificado: $minutosPlanificados min',
+      );
+
+      for (final sesion in sesionesTarea) {
+        debugPrint(
+          '  ${sesion.inicio} -> ${sesion.fin}',
+        );
+      }
+    }
+
+    for (final alerta in _resultado.alertas) {
+      debugPrint(
+        'ALERTA: ${alerta.tareaId} | '
+            '${alerta.motivo} | '
+            'Pendiente: ${alerta.minutosPendientes} min',
+      );
+    }
+
+    debugPrint('===================================');
     notifyListeners();
   }
 

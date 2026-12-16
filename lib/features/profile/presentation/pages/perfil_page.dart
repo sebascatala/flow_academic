@@ -18,6 +18,12 @@ import '../widgets/perfil_seguridad.dart';
 import '../widgets/perfil_encabezado.dart';
 import '../widgets/perfil_estadisticas.dart';
 import '../widgets/perfil_informacion.dart';
+import 'package:flow_academic/features/planning/presentation/pages/disponibilidad_page.dart';
+
+import 'package:flow_academic/features/planning/presentation/providers/disponibilidad_provider.dart';
+
+import '../widgets/perfil_opcion.dart';
+import '../widgets/perfil_seccion.dart';
 
 class PerfilPage extends StatefulWidget {
   const PerfilPage({super.key});
@@ -28,6 +34,22 @@ class PerfilPage extends StatefulWidget {
 
 class _PerfilPageState extends State<PerfilPage> {
   bool _cerrandoSesion = false;
+  Future<void> _abrirDisponibilidad() async {
+    final provider =
+    context.read<DisponibilidadProvider>();
+
+    await Navigator.push(
+      context,
+
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+
+          child: const DisponibilidadPage(),
+        ),
+      ),
+    );
+  }
   Future<void> _editarPerfil() async {
     final auth = context.read<AuthProvider>();
 
@@ -182,16 +204,52 @@ class _PerfilPageState extends State<PerfilPage> {
               const SizedBox(height: AppSpacing.xl),
 
               const PerfilSeguridad(),
+              const SizedBox(height: AppSpacing.xl),
 
+              PerfilSeccion(
+                titulo: 'Tu planificación.',
+
+                children: [
+                  Consumer<DisponibilidadProvider>(
+                    builder: (context, provider, child) {
+                      final minutos =
+                          provider.disponibilidad.minutosSemanales;
+
+                      final horas = minutos ~/ 60;
+                      final resto = minutos % 60;
+
+                      final String descripcion;
+
+                      if (provider.cargando) {
+                        descripcion = 'Cargando tus horarios...';
+                      } else if (provider.error != null) {
+                        descripcion = 'No pudimos cargar tus horarios';
+                      } else if (!provider.configurada) {
+                        descripcion = 'Configura tu horario personal';
+                      } else {
+                        descripcion =
+                        '$horas h'
+                            '${resto > 0 ? ' $resto min' : ''}'
+                            ' disponibles por semana';
+                      }
+
+                      return PerfilOpcion(
+                        icono: Icons.calendar_month_outlined,
+                        titulo: 'Disponibilidad semanal',
+                        descripcion: descripcion,
+                        onTap: _cerrandoSesion
+                            ? null
+                            : _abrirDisponibilidad,
+                      );
+                    },
+                  ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.xl),
 
               _botonCerrarSesion(),
 
               const SizedBox(height: AppSpacing.xl),
-
-              _botonCerrarSesion(),
-
-              const SizedBox(height: AppSpacing.xxl),
 
               _footer(context),
             ],

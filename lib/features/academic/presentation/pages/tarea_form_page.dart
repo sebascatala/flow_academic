@@ -16,6 +16,10 @@ import 'package:flow_academic/core/widgets/app_level_selector.dart';
 import '../widgets/tarea_procesamiento.dart';
 import '../providers/tareas_provider.dart';
 
+import 'package:flow_academic/core/theme/tarea_colores.dart';
+
+import '../widgets/tarea_planificacion.dart';
+
 class TareaFormPage extends StatefulWidget {
   const TareaFormPage({
     super.key,
@@ -42,7 +46,11 @@ class _TareaFormPageState extends State<TareaFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _tituloCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _horasCtrl = TextEditingController();
+  final _minutosCtrl = TextEditingController();
 
+  String? _colorId;
+  bool _permiteFragmentacion = true;
   Materia? _materia;
   int? _dificultad;
   int? _importancia;
@@ -63,7 +71,18 @@ class _TareaFormPageState extends State<TareaFormPage> {
       _fechaEntrega = t.fechaEntrega;
       _dificultad = t.dificultad;
       _importancia = t.importancia;
+      final duracion = t.duracionEstimadaMinutos;
 
+      if (duracion != null && duracion > 0) {
+        _horasCtrl.text = (duracion ~/ 60).toString();
+
+        _minutosCtrl.text = (duracion % 60).toString();
+      }
+
+      _colorId = t.colorId;
+
+      _permiteFragmentacion =
+          t.permiteFragmentacion;
       for (final m in widget.materias) {
         if (m.id == t.materiaId) {
           _materia = m;
@@ -92,9 +111,12 @@ class _TareaFormPageState extends State<TareaFormPage> {
   void dispose() {
     _tituloCtrl.dispose();
     _descCtrl.dispose();
+
+    _horasCtrl.dispose();
+    _minutosCtrl.dispose();
+
     super.dispose();
   }
-
   Future<void> _elegirFecha(FormFieldState<DateTime> campo) async {
     final ahora = DateTime.now();
     final hoy = DateTime(ahora.year, ahora.month, ahora.day);
@@ -135,39 +157,84 @@ class _TareaFormPageState extends State<TareaFormPage> {
   }
 
   Future<void> _guardar() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_guardando) return;
 
-    setState(() {
-      _guardando = true;
-      _errorGuardado = null;
-    });
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    final horas =
+        int.tryParse(_horasCtrl.text.trim()) ?? 0;
+
+    final minutos =
+        int.tryParse(_minutosCtrl.text.trim()) ?? 0;
+
+    final totalMinutos = horas * 60 + minutos;
 
     final original = widget.tareaInicial;
+
+    final id = original?.id ??
+        DateTime.now()
+            .millisecondsSinceEpoch
+            .toString();
+
     final tarea = Tarea(
-      id: original?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      id: id,
       materiaId: _materia!.id,
       titulo: _tituloCtrl.text.trim(),
       descripcion: _descCtrl.text.trim(),
       fechaEntrega: _fechaEntrega!,
       dificultad: _dificultad!,
       importancia: _importancia!,
-      estado: original?.estado ?? EstadoTarea.pendiente,
+
+      estado:
+      original?.estado ?? EstadoTarea.pendiente,
+
+      analisisIA: original?.analisisIA,
+
+      // Planificación
+      duracionEstimadaMinutos:
+      totalMinutos > 0 ? totalMinutos : null,
+
+      duracionCompletadaMinutos:
+      original?.duracionCompletadaMinutos ?? 0,
+
+      colorId: TareaColores.resolverId(
+        _colorId,
+        id,
+      ),
+
+      permiteFragmentacion:
+      _permiteFragmentacion,
     );
+
+    setState(() {
+      _guardando = true;
+      _errorGuardado = null;
+    });
 
     try {
       await widget.onGuardar(tarea);
+
       if (!mounted) return;
+
       Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
-      setState(
-        () => _errorGuardado = 'No se pudo guardar la tarea. Revisa tu conexión e intenta de nuevo.',
-      );
+
+      setState(() {
+        _errorGuardado =
+        'No se pudo guardar la tarea. '
+            'Revisa tu conexión e intenta de nuevo.';
+      });
     } finally {
-      if (mounted) setState(() => _guardando = false);
+      if (mounted) {
+        setState(() => _guardando = false);
+      }
     }
   }
-
   Widget _campoFecha() {
     return FormField<DateTime>(
       initialValue: _fechaEntrega,
@@ -321,8 +388,34 @@ class _TareaFormPageState extends State<TareaFormPage> {
 
           const SizedBox(height: AppSpacing.lg),
         ],
+        TareaPlanificacion(
+          horasController: _horasCtrl,
 
+          minutosController: _minutosCtrl,
+
+          colorId: _colorId,
+
+          permiteFragmentacion:
+          _permiteFragmentacion,
+
+          habilitado: !_guardando,
+
+          onColorChanged: (valor) {
+            setState(() {
+              _colorId = valor;
+            });
+          },
+
+          onFragmentacionChanged: (valor) {
+            setState(() {
+              _permiteFragmentacion = valor;
+            });
+          },
+        ),
+
+        const SizedBox(height: AppSpacing.lg),
         AppFormSection(
+
           icono: Icons.assignment_outlined,
           titulo: 'Información esencial',
           children: [

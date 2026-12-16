@@ -35,6 +35,12 @@ import 'core/widgets/app_shell.dart';
 import 'core/widgets/app_create_menu.dart';
 import 'features/calendar/presentation/pages/calendario_page.dart';
 import 'core/theme/app_theme.dart';
+import 'features/planning/domain/repositories/disponibilidad_repository.dart';
+
+import 'features/planning/data/repositories/firestore_disponibilidad_repository.dart';
+
+import 'features/planning/presentation/providers/disponibilidad_provider.dart';
+import 'features/planning/presentation/providers/planificacion_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +53,7 @@ class MyApp extends StatelessWidget {
   final MateriaRepository? materiaRepository;
   final TareaRepository? tareaRepository;
   final AnalisisTareaRepository? analisisTareaRepository;
+  final DisponibilidadRepository? disponibilidadRepository;
 
   const MyApp({
     super.key,
@@ -54,6 +61,7 @@ class MyApp extends StatelessWidget {
     this.materiaRepository,
     this.tareaRepository,
     this.analisisTareaRepository,
+    this.disponibilidadRepository,
   });
 
   @override
@@ -114,6 +122,11 @@ class MyApp extends StatelessWidget {
             );
           },
         ),
+        Provider<DisponibilidadRepository>(
+          create: (_) =>
+          disponibilidadRepository ??
+              FirestoreDisponibilidadRepository(),
+        ),
       ],
       child: MaterialApp(
         title: 'Flow Academic',
@@ -137,6 +150,14 @@ class _Sesion extends StatelessWidget {
     return MultiProvider(
       key: ValueKey(usuario.id),
       providers: [
+        ChangeNotifierProvider(
+          create: (c) => DisponibilidadProvider(
+            repositorio:
+            c.read<DisponibilidadRepository>(),
+
+            usuarioId: usuario.id,
+          ),
+        ),
         ChangeNotifierProvider(
           create: (c) => RecomendacionesProvider(
             repositorio: c.read<RecomendacionRepository>(),
@@ -171,6 +192,15 @@ class _Sesion extends StatelessWidget {
             tareaRepositorio: c.read<TareaRepository>(),
             materiaRepositorio: c.read<MateriaRepository>(),
             usuarioId: usuario.id,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (c) => PlanificacionProvider(
+            tareasProvider: c.read<TareasProvider>(),
+            prioridadesProvider:
+            c.read<PrioridadesProvider>(),
+            disponibilidadProvider:
+            c.read<DisponibilidadProvider>(),
           ),
         ),
       ],

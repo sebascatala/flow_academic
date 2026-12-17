@@ -1,54 +1,9 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function esPropietario(uid) {
-      return request.auth != null
-        && request.auth.uid == uid;
-    }
-
-    match /usuarios/{uid} {
-      allow read, create, update:
-        if esPropietario(uid);
-
-      match /materias/{materiaId} {
-        allow read, write:
-          if esPropietario(uid);
-      }
-
-      match /tareas/{tareaId} {
-        allow read, write:
-          if esPropietario(uid);
-      }
-
-      match /configuracion/disponibilidad {
-        allow read:
-          if esPropietario(uid);
-
-        allow create, update:
-          if esPropietario(uid)
-          && request.resource.data.keys().hasAll([
-            'version',
-            'dias',
-            'actualizadoEn'
-          ])
-          && request.resource.data.keys().hasOnly([
-            'version',
-            'dias',
-            'actualizadoEn'
-          ])
-          && request.resource.data.version == 1
-          && request.resource.data.dias is map
-          && request.resource.data.dias.keys().hasAll([
-            '1', '2', '3', '4', '5', '6', '7'
-          ])
-          && request.resource.data.dias.keys().hasOnly([
-            '1', '2', '3', '4', '5', '6', '7'
-          ])
-          && request.resource.data.actualizadoEn
-             == request.time;
-      }
+    match /usuarios/{uid}/{document=**} {
+      allow read: if uid in ['mvp-i01', 'mvp-i02', 'mvp-f01'];
+      allow write: if uid in ['mvp-i01', 'mvp-i02'];
     }
   }
 }

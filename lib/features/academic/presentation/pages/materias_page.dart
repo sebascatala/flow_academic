@@ -1,7 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import 'package:flow_academic/core/widgets/confirmar_dialogo.dart';
+import 'package:flow_academic/core/widgets/app_background.dart';
+import 'package:flow_academic/core/widgets/app_content.dart';
+
+import 'package:flow_academic/core/theme/app_colors.dart';
+import 'package:flow_academic/core/theme/app_spacing.dart';
+
 import '../../domain/entities/materia.dart';
+import '../../domain/entities/tarea.dart';
+
 import '../providers/materias_provider.dart';
 import '../providers/tareas_provider.dart';
 import 'materia_detalle_page.dart';
@@ -34,6 +43,7 @@ class MateriasPage extends StatelessWidget {
 
   void _editar(BuildContext context, Materia materia) {
     final provider = context.read<MateriasProvider>();
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -44,32 +54,95 @@ class MateriasPage extends StatelessWidget {
       ),
     );
   }
-
-  Future<void> _eliminar(BuildContext context, Materia materia) async {
+  Future<bool> _eliminar(
+      BuildContext context,
+      Materia materia,
+      ) async {
     final provider = context.read<MateriasProvider>();
+
     final mensajero = ScaffoldMessenger.of(context);
+
     final confirmado = await confirmarEliminacion(
       context,
       titulo: 'Eliminar materia',
       mensaje:
-      '¿Eliminar «${materia.nombre}»? También se eliminarán todas sus tareas. '
+      '¿Eliminar «${materia.nombre}»? '
+          'También se eliminarán todas sus tareas. '
           'Esta acción no se puede deshacer.',
     );
-    if (!confirmado) return;
+
+    if (!confirmado || !context.mounted) {
+      return false;
+    }
 
     try {
       await provider.eliminar(materia.id);
-      mensajero.showSnackBar(
-        SnackBar(content: Text('Materia eliminada: «${materia.nombre}».')),
-      );
+
+      if (mensajero.mounted) {
+        mensajero.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Materia eliminada: «${materia.nombre}».',
+            ),
+          ),
+        );
+      }
+
+      return true;
     } catch (_) {
-      mensajero.showSnackBar(
-        const SnackBar(
-            content: Text('No se pudo eliminar la materia. Intenta de nuevo.')),
-      );
+      if (mensajero.mounted) {
+        mensajero.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo eliminar la materia. '
+                  'Intenta de nuevo.',
+            ),
+          ),
+        );
+      }
+
+      return false;
     }
   }
+  void _abrirMateria(
+      BuildContext context,
+      Materia materia,
+      ) {
+    final materiasProvider =
+    context.read<MateriasProvider>();
 
+    final tareasProvider =
+    context.read<TareasProvider>();
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (detalleContext) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(
+              value: materiasProvider,
+            ),
+            ChangeNotifierProvider.value(
+              value: tareasProvider,
+            ),
+          ],
+          child: Builder(
+            builder: (context) => MateriaDetallePage(
+              materiaId: materia.id,
+
+              onEditarTarea: onEditarTarea,
+
+              onEditarMateria: (materia) =>
+                  _editar(context, materia),
+
+              onEliminarMateria: (materia) =>
+                  _eliminar(context, materia),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     final materiasProvider =
@@ -221,37 +294,69 @@ class MateriasPage extends StatelessWidget {
             ],
           ),
 
-    return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 88),
-      itemCount: p.materias.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, i) {
-        final m = p.materias[i];
-        final detalle = [
-          if (m.codigo.isNotEmpty) m.codigo,
-          if (m.docente.isNotEmpty) m.docente,
-          'Promedio ${m.promedio.round()}',
-        ].join(' · ');
-        return ListTile(
-          leading: const Icon(Icons.menu_book_outlined),
-          title: Text(m.nombre),
-          subtitle: Text(detalle),
-          trailing: PopupMenuButton<String>(
-            tooltip: 'Más opciones',
-            onSelected: (accion) {
-              if (accion == 'editar') {
-                _editar(context, m);
-              } else {
-                _eliminar(context, m);
-              }
+          const SizedBox(height: AppSpacing.md),
+
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columnas =
+              constraints.maxWidth >= 680 ? 2 : 1;
+
+              const separacion = AppSpacing.md;
+
+              final ancho =
+                  (constraints.maxWidth -
+                      separacion * (columnas - 1)) /
+                      columnas;
+
+              return Wrap(
+                spacing: separacion,
+                runSpacing: separacion,
+                children: [
+                  for (final materia in materias)
+                    SizedBox(
+                      key: ValueKey(materia.id),
+                      width: ancho,
+                      child: MateriaCard(
+                        materia: materia,
+
+                        pendientes:
+                        (tareasPorMateria[materia.id] ??
+                            const <Tarea>[])
+                            .where(
+                              (tarea) =>
+                          tarea.estado ==
+                              EstadoTarea.pendiente,
+                        )
+                            .length,
+
+                        completadas:
+                        (tareasPorMateria[materia.id] ??
+                            const <Tarea>[])
+                            .where(
+                              (tarea) =>
+                          tarea.estado ==
+                              EstadoTarea.completada,
+                        )
+                            .length,
+
+                        onEditar: () =>
+                            _editar(context, materia),
+
+                        onEliminar: () =>
+                            _eliminar(context, materia),
+
+                        onAbrir: () => _abrirMateria(
+                          context,
+                          materia,
+                        ),
+                      ),
+                    ),
+                ],
+              );
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'editar', child: Text('Editar')),
-              PopupMenuItem(value: 'eliminar', child: Text('Eliminar')),
-            ],
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

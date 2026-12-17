@@ -26,6 +26,7 @@ class TareaFormPage extends StatefulWidget {
     required this.materias,
     required this.onGuardar,
     this.tareaInicial,
+    this.fechaInicial,
   });
 
   final List<Materia> materias;
@@ -33,6 +34,9 @@ class TareaFormPage extends StatefulWidget {
 
   /// Si viene, el formulario edita esa tarea; si no, crea una nueva.
   final Tarea? tareaInicial;
+
+  /// Fecha preseleccionada al crear desde el calendario.
+  final DateTime? fechaInicial;
 
   @override
   State<TareaFormPage> createState() => _TareaFormPageState();
@@ -42,6 +46,8 @@ class _TareaFormPageState extends State<TareaFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _tituloCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _horasCtrl = TextEditingController();
+  final _minutosCtrl = TextEditingController();
 
   String? _colorId;
   bool _permiteFragmentacion = true;
@@ -53,20 +59,50 @@ class _TareaFormPageState extends State<TareaFormPage> {
   String? _errorGuardado;
 
   bool get _editando => widget.tareaInicial != null;
-
   @override
   void initState() {
     super.initState();
+
     final t = widget.tareaInicial;
+
     if (t != null) {
       _tituloCtrl.text = t.titulo;
       _descCtrl.text = t.descripcion;
       _fechaEntrega = t.fechaEntrega;
       _dificultad = t.dificultad;
       _importancia = t.importancia;
-      // Si la materia ya no existe, queda sin elegir y el formulario la pide
+      final duracion = t.duracionEstimadaMinutos;
+
+      if (duracion != null && duracion > 0) {
+        _horasCtrl.text = (duracion ~/ 60).toString();
+
+        _minutosCtrl.text = (duracion % 60).toString();
+      }
+
+      _colorId = t.colorId;
+
+      _permiteFragmentacion =
+          t.permiteFragmentacion;
       for (final m in widget.materias) {
-        if (m.id == t.materiaId) _materia = m;
+        if (m.id == t.materiaId) {
+          _materia = m;
+        }
+      }
+    } else {
+      final fecha = widget.fechaInicial;
+
+      if (fecha != null) {
+        final ahora = DateTime.now();
+
+        final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+
+        final seleccionada = DateTime(fecha.year, fecha.month, fecha.day);
+
+        final limite = DateTime(ahora.year + 2);
+
+        if (!seleccionada.isBefore(hoy) && !seleccionada.isAfter(limite)) {
+          _fechaEntrega = seleccionada;
+        }
       }
     }
   }
@@ -75,6 +111,10 @@ class _TareaFormPageState extends State<TareaFormPage> {
   void dispose() {
     _tituloCtrl.dispose();
     _descCtrl.dispose();
+
+    _horasCtrl.dispose();
+    _minutosCtrl.dispose();
+
     super.dispose();
   }
   Future<void> _elegirFecha(FormFieldState<DateTime> campo) async {
@@ -117,7 +157,7 @@ class _TareaFormPageState extends State<TareaFormPage> {
   }
 
   Future<void> _guardar() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_guardando) return;
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -140,16 +180,34 @@ class _TareaFormPageState extends State<TareaFormPage> {
             .millisecondsSinceEpoch
             .toString();
 
-    final original = widget.tareaInicial;
     final tarea = Tarea(
-      id: original?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      id: id,
       materiaId: _materia!.id,
       titulo: _tituloCtrl.text.trim(),
       descripcion: _descCtrl.text.trim(),
       fechaEntrega: _fechaEntrega!,
       dificultad: _dificultad!,
       importancia: _importancia!,
-      estado: original?.estado ?? EstadoTarea.pendiente,
+
+      estado:
+      original?.estado ?? EstadoTarea.pendiente,
+
+      analisisIA: original?.analisisIA,
+
+      // Planificación
+      duracionEstimadaMinutos:
+      totalMinutos > 0 ? totalMinutos : null,
+
+      duracionCompletadaMinutos:
+      original?.duracionCompletadaMinutos ?? 0,
+
+      colorId: TareaColores.resolverId(
+        _colorId,
+        id,
+      ),
+
+      permiteFragmentacion:
+      _permiteFragmentacion,
     );
 
     setState(() {
@@ -181,22 +239,27 @@ class _TareaFormPageState extends State<TareaFormPage> {
     return FormField<DateTime>(
       initialValue: _fechaEntrega,
 
-  @override
-  Widget build(BuildContext context) {
-    final sinMaterias = widget.materias.isEmpty;
-    return Scaffold(
-      appBar: AppBar(title: Text(_editando ? 'Editar tarea' : 'Nueva tarea')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              if (sinMaterias)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Text('Primero registra una materia para poder crear tareas.',
-                      style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      validator: (valor) => ValidadoresTarea.fecha(
+        valor,
+        original: widget.tareaInicial?.fechaEntrega,
+      ),
+
+      builder: (campo) {
+        return Material(
+          color: AppColors.surface,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+
+            onTap: _guardando
+                ? null
+                : () => _elegirFecha(campo),
+
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: 'Fecha de entrega',
+                suffixIcon: const Icon(
+                  Icons.calendar_today_outlined,
+                  color: AppColors.sage,
                 ),
                 errorText: campo.errorText,
                 enabled: !_guardando,
@@ -211,23 +274,43 @@ class _TareaFormPageState extends State<TareaFormPage> {
                       : AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 16),
-              FormField<DateTime>(
-                initialValue: _fechaEntrega,
-                validator: (valor) => ValidadoresTarea.fecha(valor,
-                    original: widget.tareaInicial?.fechaEntrega),
-                builder: (campo) => InkWell(
-                  onTap: () => _elegirFecha(campo),
-                  child: InputDecorator(
-                    decoration: InputDecoration(
-                      labelText: 'Fecha de entrega',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: const Icon(Icons.calendar_today),
-                      errorText: campo.errorText,
-                    ),
-                    child: Text(_fechaEntrega == null
-                        ? 'Elige una fecha'
-                        : _textoFecha(_fechaEntrega!)),
+            ),
+          ),
+        );
+      },
+    );
+  }
+  Widget _mensajeInteligenciaArtificial(
+      BuildContext context,
+      ) {
+    final tema = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSecondary,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.auto_awesome,
+            color: AppColors.sage,
+            size: 22,
+          ),
+
+          const SizedBox(width: AppSpacing.md),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Priorización inteligente',
+                  style: tema.titleSmall?.copyWith(
+                    color: AppColors.deepSage,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
 
@@ -421,18 +504,42 @@ class _TareaFormPageState extends State<TareaFormPage> {
                 'Alta',
                 'Muy alta',
               ],
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: (_guardando || sinMaterias) ? null : _guardar,
-                icon: _guardando
-                    ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.save),
-                label: Text(_editando ? 'Guardar cambios' : 'Guardar tarea'),
-                style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14)),
+              valor: _importancia,
+              habilitado: !_guardando,
+
+              onChanged: (valor) {
+                setState(() {
+                  _importancia = valor;
+                });
+              },
+
+              validator: ValidadoresTarea.importancia,
+            ),
+          ],
+        ),
+
+        const SizedBox(height: AppSpacing.lg),
+
+        AppFormSection(
+          icono: Icons.notes_rounded,
+          titulo: 'Contexto adicional',
+          descripcion:
+          'Añade información que ayude a comprender '
+              'mejor tu responsabilidad.',
+          children: [
+            TextFormField(
+              controller: _descCtrl,
+              enabled: !_guardando,
+              textCapitalization:
+              TextCapitalization.sentences,
+              minLines: 4,
+              maxLines: 8,
+              decoration: const InputDecoration(
+                labelText: 'Descripción (opcional)',
+                hintText:
+                'Describe los requisitos, objetivos '
+                    'o detalles relevantes...',
+                alignLabelWithHint: true,
               ),
             ),
 

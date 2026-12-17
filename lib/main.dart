@@ -21,6 +21,27 @@ import 'features/ prioritization/presentation/pages/lista_prioridades_page.dart'
 import 'features/ prioritization/presentation/providers/prioridades_provider.dart';
 import 'features/academic/presentation/pages/materias_page.dart';
 import 'features/academic/domain/entities/tarea.dart';
+import 'features/ prioritization/domain/repositories/analisis_tarea_repository.dart';
+import 'features/ prioritization/data/repositories/api_analisis_tarea_repository.dart';
+
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+
+import 'features/auth/domain/repositories/auth_repository.dart';
+
+import 'features/recommendations/data/repositories/api_recomendacion_repository.dart';
+import 'features/recommendations/domain/repositories/recomendacion_repository.dart';
+import 'features/recommendations/presentation/pages/recomendacion_page.dart';
+import 'features/recommendations/presentation/providers/recomendaciones_provider.dart';
+import 'core/widgets/app_shell.dart';
+import 'core/widgets/app_create_menu.dart';
+import 'features/calendar/presentation/pages/calendario_page.dart';
+import 'core/theme/app_theme.dart';
+import 'features/planning/domain/repositories/disponibilidad_repository.dart';
+
+import 'features/planning/data/repositories/firestore_disponibilidad_repository.dart';
+
+import 'features/planning/presentation/providers/disponibilidad_provider.dart';
+import 'features/planning/presentation/providers/planificacion_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -241,20 +262,6 @@ class _Inicio extends StatelessWidget {
       ),
     );
   }
-  Future<void> _editarTarea(BuildContext context, Tarea tarea) {
-    final materias = context.read<MateriasProvider>().materias;
-    final tareas = context.read<TareasProvider>();
-    return Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => TareaFormPage(
-          materias: materias,
-          tareaInicial: tarea,
-          onGuardar: tareas.actualizar,
-        ),
-      ),
-    );
-  }
 
   Future<void> _nuevaMateria(BuildContext context) async {
     final materias = context.read<MateriasProvider>();
@@ -353,26 +360,9 @@ class _Inicio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListaPrioridadesPage(
-      onNuevaTarea: () => _nuevaTarea(context),
-      onEditar: (tarea) => _editarTarea(context, tarea),
-      acciones: [
-        IconButton(
-          icon: const Icon(Icons.menu_book_outlined),
-          tooltip: 'Mis materias',
-          onPressed: () => _abrirMaterias(context),
-        ),
-        IconButton(
-          icon: const Icon(Icons.logout),
-          tooltip: 'Cerrar sesión',
-          onPressed: () => context.read<AuthProvider>().signOut(),
-        ),
-      ],
-    );
-  }
-}
-class _InicioTemporal extends StatelessWidget {
-  const _InicioTemporal();
+    return AppShell(
+      prioridades: ListaPrioridadesPage(
+        onNuevaTarea: () => _nuevaTarea(context),
 
         onNuevaMateria: () => _nuevaMateria(context),
 

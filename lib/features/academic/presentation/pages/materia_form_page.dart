@@ -1,6 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../domain/entities/materia.dart';
+
 import 'package:flow_academic/features/academic/domain/validadores_materia.dart';
+import 'package:flow_academic/core/theme/app_colors.dart';
+import 'package:flow_academic/core/theme/app_spacing.dart';
+
+import 'package:flow_academic/core/widgets/app_form_scaffold.dart';
+import 'package:flow_academic/core/widgets/app_form_header.dart';
+import 'package:flow_academic/core/widgets/app_form_section.dart';
 
 class MateriaFormPage extends StatefulWidget {
   const MateriaFormPage({super.key, required this.onGuardar, this.materiaInicial});
@@ -62,7 +70,8 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
       docente: _docente.text.trim(),
       creditos: int.tryParse(_creditos.text.trim()) ?? 0,
       // 70 = valor neutro, el mismo que usa Materia por defecto
-      promedio: double.tryParse(_promedio.text.trim().replaceAll(',', '.')) ?? 70,
+      promedio:
+          double.tryParse(_promedio.text.trim().replaceAll(',', '.')) ?? 70,
     );
 
     try {
@@ -71,13 +80,113 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
       Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _errorGuardado =
-      'No se pudo guardar la materia. Revisa tu conexión e intenta de nuevo.');
+      setState(
+        () => _errorGuardado = 'No se pudo guardar la materia. Revisa tu conexión e intenta de nuevo.',
+      );
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
   }
+  Widget _indicadorPromedio(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
 
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _promedio,
+      builder: (context, valor, _) {
+        final texto = valor.text.trim();
+
+        final esNeutro = texto.isEmpty;
+
+        final numero = esNeutro
+            ? 70.0
+            : double.tryParse(
+          texto.replaceAll(',', '.'),
+        );
+
+        final valido = numero != null &&
+            numero.isFinite &&
+            numero >= 0 &&
+            numero <= 100;
+
+        if (!valido) {
+          return Text(
+            'Introduce un promedio entre 0 y 100.',
+            style: tema.bodySmall?.copyWith(
+              color: AppColors.error,
+            ),
+          );
+        }
+
+        final promedio = numero;
+
+        final textoPromedio =
+        promedio == promedio.roundToDouble()
+            ? '${promedio.round()}'
+            : promedio.toString();
+
+        return Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSecondary,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                esNeutro
+                    ? 'Valor neutro de priorización'
+                    : 'Promedio ingresado',
+                style: tema.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+
+              const SizedBox(height: AppSpacing.sm),
+
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    textoPromedio,
+                    style: tema.headlineMedium?.copyWith(
+                      color: AppColors.deepSage,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+
+                  const SizedBox(width: AppSpacing.xs),
+
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '/ 100',
+                      style: tema.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.md),
+
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: LinearProgressIndicator(
+                  value: promedio / 100,
+                  minHeight: 6,
+                  backgroundColor: AppColors.softSage,
+                  valueColor:
+                  const AlwaysStoppedAnimation<Color>(
+                    AppColors.sage,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -94,36 +203,56 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
                     labelText: 'Nombre de la materia', border: OutlineInputBorder()),
                 validator: ValidadoresMateria.nombre,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _codigo,
-                decoration: const InputDecoration(
-                    labelText: 'Código (opcional)', border: OutlineInputBorder()),
+              validator: ValidadoresMateria.nombre,
+            ),
+
+            TextFormField(
+              controller: _codigo,
+              enabled: !_guardando,
+              decoration: const InputDecoration(
+                labelText: 'Código (opcional)',
+                hintText: 'Ej. INF-301',
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _docente,
-                decoration: const InputDecoration(
-                    labelText: 'Docente (opcional)', border: OutlineInputBorder()),
+            ),
+
+            TextFormField(
+              controller: _docente,
+              enabled: !_guardando,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Docente (opcional)',
+                hintText: 'Nombre del docente',
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _creditos,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                    labelText: 'Créditos (opcional)', border: OutlineInputBorder()),
-                validator: ValidadoresMateria.creditos,
+            ),
+
+            TextFormField(
+              controller: _creditos,
+              enabled: !_guardando,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Créditos (opcional)',
+                hintText: 'Ej. 5',
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _promedio,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Promedio actual, 0 a 100 (opcional)',
-                  helperText: 'Si lo dejas vacío se usa 70 como valor neutro.',
-                  border: OutlineInputBorder(),
-                ),
-                validator: ValidadoresMateria.promedio,
+              validator: ValidadoresMateria.creditos,
+            ),
+          ],
+        ),
+
+        const SizedBox(height: AppSpacing.lg),
+
+        AppFormSection(
+          icono: Icons.bar_chart_rounded,
+          titulo: 'Rendimiento académico',
+          descripcion:
+          'Este dato ayuda a personalizar '
+              'la priorización de tus tareas.',
+          children: [
+            TextFormField(
+              controller: _promedio,
+              enabled: !_guardando,
+              keyboardType:
+              const TextInputType.numberWithOptions(
+                decimal: true,
               ),
               if (_errorGuardado != null) ...[
                 const SizedBox(height: 12),
@@ -143,10 +272,63 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
                 style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14)),
               ),
-            ],
+              validator: ValidadoresMateria.promedio,
+            ),
+
+            _indicadorPromedio(context),
+
+            Text(
+              'Si todavía no conoces tu promedio, '
+                  'utilizaremos 70 como valor neutro '
+                  'para la priorización.',
+              style: tema.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+
+        if (_errorGuardado != null) ...[
+          const SizedBox(height: AppSpacing.md),
+
+          Text(
+            _errorGuardado!,
+            style: TextStyle(color: AppColors.error),
+          ),
+        ],
+
+        const SizedBox(height: AppSpacing.xl),
+
+        FilledButton.icon(
+          onPressed: _guardando ? null : _guardar,
+          icon: _guardando
+              ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+            ),
+          )
+              : const Icon(Icons.check_rounded),
+          label: Text(
+            _guardando
+                ? 'Guardando...'
+                : _editando
+                ? 'Guardar cambios'
+                : 'Guardar materia',
           ),
         ),
-      ),
+
+        const SizedBox(height: AppSpacing.lg),
+
+        Text(
+          'Todo fluye cuando hay orden.',
+          textAlign: TextAlign.center,
+          style: tema.bodySmall?.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }

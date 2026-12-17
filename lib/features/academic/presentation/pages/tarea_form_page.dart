@@ -1,7 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../domain/entities/materia.dart';
 import '../../domain/entities/tarea.dart';
 import '../../domain/validadores_tarea.dart';
+
+import 'package:provider/provider.dart';
+import 'package:flow_academic/core/theme/app_colors.dart';
+import 'package:flow_academic/core/theme/app_spacing.dart';
+
+import 'package:flow_academic/core/widgets/app_form_scaffold.dart';
+import 'package:flow_academic/core/widgets/app_form_header.dart';
+import 'package:flow_academic/core/widgets/app_form_section.dart';
+import 'package:flow_academic/core/widgets/app_level_selector.dart';
+
+import '../widgets/tarea_procesamiento.dart';
+import '../providers/tareas_provider.dart';
+
+import 'package:flow_academic/core/theme/tarea_colores.dart';
+
+import '../widgets/tarea_planificacion.dart';
 
 class TareaFormPage extends StatefulWidget {
   const TareaFormPage({
@@ -26,6 +43,8 @@ class _TareaFormPageState extends State<TareaFormPage> {
   final _tituloCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
 
+  String? _colorId;
+  bool _permiteFragmentacion = true;
   Materia? _materia;
   int? _dificultad;
   int? _importancia;
@@ -58,7 +77,6 @@ class _TareaFormPageState extends State<TareaFormPage> {
     _descCtrl.dispose();
     super.dispose();
   }
-
   Future<void> _elegirFecha(FormFieldState<DateTime> campo) async {
     final ahora = DateTime.now();
     final hoy = DateTime(ahora.year, ahora.month, ahora.day);
@@ -73,7 +91,7 @@ class _TareaFormPageState extends State<TareaFormPage> {
       firstDate: primera,
       lastDate: DateTime(ahora.year + 2),
     );
-    if (elegida != null) {
+    if (elegida != null && mounted && campo.mounted) {
       setState(() => _fechaEntrega = elegida);
       campo.didChange(elegida);
     }
@@ -81,9 +99,11 @@ class _TareaFormPageState extends State<TareaFormPage> {
 
   String _textoFecha(DateTime f) {
     final hoy = DateTime.now();
-    final dias = DateTime(f.year, f.month, f.day)
-        .difference(DateTime(hoy.year, hoy.month, hoy.day))
-        .inDays;
+    final dias = DateTime(
+      f.year,
+      f.month,
+      f.day,
+    ).difference(DateTime(hoy.year, hoy.month, hoy.day)).inDays;
     final fecha =
         '${f.day.toString().padLeft(2, '0')}/${f.month.toString().padLeft(2, '0')}/${f.year}';
     final cuando = dias == 0
@@ -99,10 +119,26 @@ class _TareaFormPageState extends State<TareaFormPage> {
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() {
-      _guardando = true;
-      _errorGuardado = null;
-    });
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    final horas =
+        int.tryParse(_horasCtrl.text.trim()) ?? 0;
+
+    final minutos =
+        int.tryParse(_minutosCtrl.text.trim()) ?? 0;
+
+    final totalMinutos = horas * 60 + minutos;
+
+    final original = widget.tareaInicial;
+
+    final id = original?.id ??
+        DateTime.now()
+            .millisecondsSinceEpoch
+            .toString();
 
     final original = widget.tareaInicial;
     final tarea = Tarea(
@@ -116,18 +152,34 @@ class _TareaFormPageState extends State<TareaFormPage> {
       estado: original?.estado ?? EstadoTarea.pendiente,
     );
 
+    setState(() {
+      _guardando = true;
+      _errorGuardado = null;
+    });
+
     try {
       await widget.onGuardar(tarea);
+
       if (!mounted) return;
+
       Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _errorGuardado =
-      'No se pudo guardar la tarea. Revisa tu conexión e intenta de nuevo.');
+
+      setState(() {
+        _errorGuardado =
+        'No se pudo guardar la tarea. '
+            'Revisa tu conexión e intenta de nuevo.';
+      });
     } finally {
-      if (mounted) setState(() => _guardando = false);
+      if (mounted) {
+        setState(() => _guardando = false);
+      }
     }
   }
+  Widget _campoFecha() {
+    return FormField<DateTime>(
+      initialValue: _fechaEntrega,
 
   @override
   Widget build(BuildContext context) {
@@ -146,22 +198,18 @@ class _TareaFormPageState extends State<TareaFormPage> {
                   child: Text('Primero registra una materia para poder crear tareas.',
                       style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ),
-              TextFormField(
-                controller: _tituloCtrl,
-                decoration: const InputDecoration(
-                    labelText: 'Título de la tarea', border: OutlineInputBorder()),
-                validator: ValidadoresTarea.titulo,
+                errorText: campo.errorText,
+                enabled: !_guardando,
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<Materia>(
-                value: _materia,
-                decoration: const InputDecoration(
-                    labelText: 'Materia', border: OutlineInputBorder()),
-                items: widget.materias
-                    .map((m) => DropdownMenuItem(value: m, child: Text(m.nombre)))
-                    .toList(),
-                onChanged: (m) => setState(() => _materia = m),
-                validator: ValidadoresTarea.materia,
+              child: Text(
+                _fechaEntrega == null
+                    ? 'Selecciona una fecha'
+                    : _textoFecha(_fechaEntrega!),
+                style: TextStyle(
+                  color: _fechaEntrega == null
+                      ? AppColors.textSecondary
+                      : AppColors.textPrimary,
+                ),
               ),
               const SizedBox(height: 16),
               FormField<DateTime>(
@@ -182,42 +230,196 @@ class _TareaFormPageState extends State<TareaFormPage> {
                         : _textoFecha(_fechaEntrega!)),
                   ),
                 ),
+
+                const SizedBox(height: AppSpacing.xs),
+
+                Text(
+                  'FlowAcademic utiliza esta información '
+                      'para comprender mejor la complejidad '
+                      'y el esfuerzo de tu tarea.',
+                  style: tema.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+
+    final sinMaterias = widget.materias.isEmpty;
+
+    final analizando =
+        context.watch<TareasProvider>().analizando;
+
+    return AppFormScaffold(
+      formKey: _formKey,
+      guardando: _guardando,
+      children: [
+        AppFormHeader(
+          icono: Icons.assignment_outlined,
+          etiqueta: 'UN PASO A LA VEZ',
+          titulo: _editando
+              ? 'Editar tarea.'
+              : 'Nueva tarea.',
+          descripcion: _editando
+              ? 'Ajusta tus responsabilidades a tu ritmo.'
+              : 'Dale un lugar a cada responsabilidad.',
+        ),
+
+        const SizedBox(height: AppSpacing.xl),
+
+        if (sinMaterias) ...[
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSecondary,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.border,
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<int>(
-                value: _dificultad,
-                hint: const Text('Elige una dificultad'),
-                decoration: const InputDecoration(
-                    labelText: 'Dificultad (1 a 5)', border: OutlineInputBorder()),
-                items: [1, 2, 3, 4, 5]
-                    .map((d) => DropdownMenuItem(value: d, child: Text('Nivel $d')))
-                    .toList(),
-                onChanged: (v) => setState(() => _dificultad = v),
-                validator: ValidadoresTarea.dificultad,
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  color: AppColors.warning,
+                ),
+
+                SizedBox(width: AppSpacing.md),
+
+                Expanded(
+                  child: Text(
+                    'Primero registra una materia '
+                        'para poder crear tareas.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        TareaPlanificacion(
+          horasController: _horasCtrl,
+
+          minutosController: _minutosCtrl,
+
+          colorId: _colorId,
+
+          permiteFragmentacion:
+          _permiteFragmentacion,
+
+          habilitado: !_guardando,
+
+          onColorChanged: (valor) {
+            setState(() {
+              _colorId = valor;
+            });
+          },
+
+          onFragmentacionChanged: (valor) {
+            setState(() {
+              _permiteFragmentacion = valor;
+            });
+          },
+        ),
+
+        const SizedBox(height: AppSpacing.lg),
+        AppFormSection(
+
+          icono: Icons.assignment_outlined,
+          titulo: 'Información esencial',
+          children: [
+            TextFormField(
+              controller: _tituloCtrl,
+              enabled: !_guardando,
+              textCapitalization:
+              TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Título de la tarea',
+                hintText: '¿Qué necesitas hacer?',
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<int>(
-                value: _importancia,
-                hint: const Text('Elige una importancia'),
-                decoration: const InputDecoration(
-                    labelText: 'Importancia (1 a 5)', border: OutlineInputBorder()),
-                items: [1, 2, 3, 4, 5]
-                    .map((i) => DropdownMenuItem(value: i, child: Text('Nivel $i')))
-                    .toList(),
-                onChanged: (v) => setState(() => _importancia = v),
-                validator: ValidadoresTarea.importancia,
+              validator: ValidadoresTarea.titulo,
+            ),
+
+            DropdownButtonFormField<Materia>(
+              initialValue: _materia,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Materia',
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _descCtrl,
-                decoration: const InputDecoration(
-                    labelText: 'Descripción (opcional)', border: OutlineInputBorder()),
-                maxLines: 3,
-              ),
-              if (_errorGuardado != null) ...[
-                const SizedBox(height: 12),
-                Text(_errorGuardado!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              hint: const Text('Selecciona una materia'),
+              items: widget.materias.map((materia) {
+                return DropdownMenuItem(
+                  value: materia,
+                  child: Text(
+                    materia.nombre,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                );
+              }).toList(),
+
+              onChanged: _guardando
+                  ? null
+                  : (materia) {
+                setState(() {
+                  _materia = materia;
+                });
+              },
+
+              validator: ValidadoresTarea.materia,
+            ),
+
+            _campoFecha(),
+          ],
+        ),
+
+        const SizedBox(height: AppSpacing.lg),
+
+        AppFormSection(
+          icono: Icons.tune_rounded,
+          titulo: 'Organiza tu esfuerzo',
+          descripcion:
+          'Define cómo percibes la dificultad '
+              'y la importancia de esta tarea.',
+          children: [
+            AppLevelSelector(
+              titulo: 'Dificultad',
+              niveles: const [
+                'Muy sencilla',
+                'Sencilla',
+                'Moderada',
+                'Compleja',
+                'Muy compleja',
+              ],
+              valor: _dificultad,
+              habilitado: !_guardando,
+
+              onChanged: (valor) {
+                setState(() {
+                  _dificultad = valor;
+                });
+              },
+
+              validator: ValidadoresTarea.dificultad,
+            ),
+
+            const Divider(),
+
+            AppLevelSelector(
+              titulo: 'Importancia',
+              niveles: const [
+                'Muy baja',
+                'Baja',
+                'Moderada',
+                'Alta',
+                'Muy alta',
               ],
               const SizedBox(height: 24),
               FilledButton.icon(
@@ -232,10 +434,69 @@ class _TareaFormPageState extends State<TareaFormPage> {
                 style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14)),
               ),
-            ],
+            ),
+
+            _mensajeInteligenciaArtificial(context),
+          ],
+        ),
+
+        if (_errorGuardado != null) ...[
+          const SizedBox(height: AppSpacing.md),
+
+          Text(
+            _errorGuardado!,
+            style: TextStyle(
+              color: AppColors.error,
+            ),
+          ),
+        ],
+
+        const SizedBox(height: AppSpacing.xl),
+
+        if (_guardando) ...[
+          TareaProcesamiento(
+            analizando: analizando,
+          ),
+
+          const SizedBox(height: AppSpacing.md),
+        ],
+
+        FilledButton.icon(
+          onPressed: (_guardando || sinMaterias)
+              ? null
+              : _guardar,
+
+          icon: _guardando
+              ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+            ),
+          )
+              : const Icon(Icons.check_rounded),
+
+          label: Text(
+            _guardando
+                ? analizando
+                ? 'Analizando...'
+                : 'Guardando...'
+                : _editando
+                ? 'Guardar cambios'
+                : 'Guardar tarea',
           ),
         ),
-      ),
+
+        const SizedBox(height: AppSpacing.lg),
+
+        Text(
+          'Todo fluye cuando hay orden.',
+          textAlign: TextAlign.center,
+          style: tema.bodySmall?.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }

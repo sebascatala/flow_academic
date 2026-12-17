@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../domain/entities/tarea_priorizada.dart';
 import 'package:flow_academic/features/ prioritization/presentation/providers/prioridades_provider.dart';
@@ -23,22 +23,53 @@ class ListaPrioridadesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<PrioridadesProvider>();
+    final tareas = context.watch<TareasProvider>();
+
     final vacio = !p.cargando && p.error == null && p.prioridades.isEmpty;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(titulo), actions: acciones),
-      body: _cuerpo(context, p, vacio),
-      floatingActionButton: vacio
-          ? null
-          : FloatingActionButton.extended(
-        onPressed: onNuevaTarea,
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva tarea'),
-      ),
+    return AppBackground(
+      child: AppContent(child: _cuerpo(context, p, tareas, vacio)),
     );
   }
 
-  Widget _cuerpo(BuildContext context, PrioridadesProvider p, bool vacio) {
+  Future<void> _regenerar(BuildContext context, TareaPriorizada item) async {
+    final tareas = context.read<TareasProvider>();
+    final mensajero = ScaffoldMessenger.of(context);
+
+    try {
+      await tareas.regenerarAnalisis(item.tarea);
+
+      if (!mensajero.mounted) return;
+
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text('Análisis de IA actualizado correctamente.'),
+        ),
+      );
+    } on IAException catch (e) {
+      if (!mensajero.mounted) return;
+
+      mensajero.showSnackBar(SnackBar(content: Text(e.mensaje)));
+    } catch (_) {
+      if (!mensajero.mounted) return;
+
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No se pudo actualizar el análisis de IA. '
+            'Intenta nuevamente.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Widget _cuerpo(
+    BuildContext context,
+    PrioridadesProvider p,
+    TareasProvider tareas,
+    bool vacio,
+  ) {
     if (p.cargando) return const Center(child: CircularProgressIndicator());
     if (p.error != null) {
       return Center(
@@ -48,13 +79,69 @@ class ListaPrioridadesPage extends StatelessWidget {
         ),
       );
     }
-    if (vacio) return _Vacio(onNuevaTarea: onNuevaTarea);
+    if (vacio) return const _Vacio();
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-      itemCount: p.prioridades.length,
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 100),
+      itemCount: p.prioridades.length + 1,
       itemBuilder: (context, i) {
-        final item = p.prioridades[i];
+        if (i == 0) {
+          final tema = Theme.of(context);
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TU ESPACIO ACADÉMICO',
+                  style: tema.textTheme.labelMedium?.copyWith(
+                    color: AppColors.deepSage,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                Text('Tus prioridades.', style: tema.textTheme.headlineLarge),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  'Un paso a la vez, a tu ritmo.',
+                  style: tema.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        p.prioridades.length == 1
+                            ? '1 tarea pendiente'
+                            : '${p.prioridades.length} tareas pendientes',
+                        style: tema.textTheme.bodySmall,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.auto_awesome,
+                      size: 16,
+                      color: AppColors.deepSage,
+                    ),
+                    const SizedBox(width: 6),
+                    Text('Orden inteligente', style: tema.textTheme.labelSmall),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }
+
+        final item = p.prioridades[i - 1];
+
         return TareaPriorizadaCard(
           key: ValueKey(item.tarea.id),
           item: item,
@@ -112,6 +199,8 @@ class ListaPrioridadesPage extends StatelessWidget {
         SnackBar(content: Text('Tarea eliminada: «${item.tarea.titulo}».')),
       );
     } catch (_) {
+      if (!mensajero.mounted) return;
+
       mensajero.showSnackBar(
         const SnackBar(
             content: Text('No se pudo eliminar la tarea. Intenta de nuevo.')),
@@ -121,29 +210,49 @@ class ListaPrioridadesPage extends StatelessWidget {
 }
 
 class _Vacio extends StatelessWidget {
-  const _Vacio({required this.onNuevaTarea});
-  final VoidCallback onNuevaTarea;
+  const _Vacio();
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.task_alt, size: 64),
-            const SizedBox(height: 16),
-            Text('No tienes tareas pendientes',
-                style: tema.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text('Cuando registres una tarea, aquí verás cuál atender primero.',
-                style: tema.bodyMedium, textAlign: TextAlign.center),
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: AppColors.softSage,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: const Icon(
+                Icons.task_alt,
+                size: 40,
+                color: AppColors.deepSage,
+              ),
+            ),
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: onNuevaTarea,
-              child: const Text('Nueva tarea'),
+            Text(
+              'Un espacio para empezar.',
+              style: tema.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'No tienes tareas pendientes.',
+              style: tema.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Cuando estés listo, utiliza el botón Crear '
+              'para organizar tus responsabilidades.',
+              style: tema.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
             ),
           ],
         ),

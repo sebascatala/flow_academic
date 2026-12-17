@@ -1,6 +1,7 @@
 class ValidadoresMateria {
-  static String? nombre(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Escribe el nombre de la materia.' : null;
+  static String? nombre(String? v) => (v == null || v.trim().isEmpty)
+      ? 'Escribe el nombre de la materia.'
+      : null;
 
   /// Opcional: vacío es válido (se usará el valor neutro).
   static String? promedio(String? v) {

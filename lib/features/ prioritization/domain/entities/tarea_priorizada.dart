@@ -1,12 +1,16 @@
 import 'package:flow_academic/features/academic/domain/entities/tarea.dart';
 
-/// Los factores ya normalizados (0 a 1), para explicar «¿Por qué este orden?».
+/// Factores normalizados entre 0 y 1.
 class FactoresPrioridad {
-  final int diasRestantes; // negativo si ya venció
+  final int diasRestantes;
   final double urgencia;
   final double importancia;
   final double dificultad;
-  final double rendimientoBajo; // más alto = peor rendimiento en la materia
+  final double rendimientoBajo;
+
+  /// Factor calculado mediante inteligencia artificial.
+  /// Null significa que la tarea no tiene análisis.
+  final double? factorIA;
 
   const FactoresPrioridad({
     required this.diasRestantes,
@@ -14,17 +18,20 @@ class FactoresPrioridad {
     required this.importancia,
     required this.dificultad,
     required this.rendimientoBajo,
+    this.factorIA,
   });
+
+  bool get tieneAnalisisIA => factorIA != null;
 }
 
 class TareaPriorizada {
   final Tarea tarea;
   final String nombreMateria;
-  final int posicion; // 1 = atender primero
-  final double puntaje; // 0 a 1
+  final int posicion;
+  final double puntaje;
   final FactoresPrioridad factores;
 
-  /// Cuánto aportó cada factor al puntaje, ya ponderado.
+  /// Aporte ponderado de cada factor.
   final Map<String, double> aportes;
 
   const TareaPriorizada({

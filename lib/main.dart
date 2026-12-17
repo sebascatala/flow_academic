@@ -1,15 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flow_academic/features/planning/domain/repositories/sesion_repository.dart';
+import 'package:flow_academic/features/planning/data/repositories/firestore_sesion_repository.dart';
 import 'firebase_options.dart';
-
+import 'features/profile/presentation/pages/perfil_page.dart';
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/auth/presentation/pages/auth_gate.dart';
-
+import 'features/academic/presentation/pages/materia_form_page.dart';
 import 'features/academic/data/repositories/firestore_materia_repository.dart';
 import 'features/academic/data/repositories/firestore_tarea_repository.dart';
-import 'features/academic/domain/entities/materia.dart';
 import 'features/academic/domain/repositories/materia_repository.dart';
 import 'features/academic/domain/repositories/tarea_repository.dart';
 import 'features/academic/presentation/pages/tarea_form_page.dart';
@@ -22,39 +24,106 @@ import 'features/academic/domain/entities/tarea.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final AuthRepository? authRepository;
+  final MateriaRepository? materiaRepository;
+  final TareaRepository? tareaRepository;
+  final AnalisisTareaRepository? analisisTareaRepository;
+  final DisponibilidadRepository? disponibilidadRepository;
+  final SesionRepository? sesionRepository;
+
+  const MyApp({
+    super.key,
+    this.authRepository,
+    this.materiaRepository,
+    this.tareaRepository,
+    this.analisisTareaRepository,
+    this.disponibilidadRepository,
+    this.sesionRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => AuthProvider(authRepository: FirebaseAuthRepository()),
+          create: (_) => AuthProvider(
+            authRepository: authRepository ?? FirebaseAuthRepository(),
+          ),
         ),
-        Provider<MateriaRepository>(create: (_) => FirestoreMateriaRepository()),
-        Provider<TareaRepository>(create: (_) => FirestoreTareaRepository()),
+        Provider<SesionRepository>(
+          create: (_) =>
+          sesionRepository ?? FirestoreSesionRepository(),
+        ),
+        Provider<MateriaRepository>(
+          create: (_) => materiaRepository ?? FirestoreMateriaRepository(),
+        ),
+        Provider<TareaRepository>(
+          create: (_) => tareaRepository ?? FirestoreTareaRepository(),
+        ),
+        Provider<RecomendacionRepository>(
+          create: (_) {
+            const url = String.fromEnvironment('API_BASE_URL');
+            return ApiRecomendacionRepository(
+              baseUrl: url.isNotEmpty
+                  ? url
+                  : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+                  ? 'http://10.0.2.2:8000'
+                  : 'http://127.0.0.1:8000',
+              obtenerToken: () async =>
+                  FirebaseAuth.instance.currentUser?.getIdToken(),
+            );
+          },
+        ),
+        Provider<AnalisisTareaRepository>(
+          create: (_) {
+            if (analisisTareaRepository != null) {
+              return analisisTareaRepository!;
+            }
+
+            const urlConfigurada = String.fromEnvironment('API_BASE_URL');
+            final baseUrl = urlConfigurada.isNotEmpty
+                ? urlConfigurada
+                : kIsWeb
+                ? 'http://127.0.0.1:8000'
+                : defaultTargetPlatform == TargetPlatform.android
+                ? 'http://10.0.2.2:8000'
+                : 'http://127.0.0.1:8000';
+
+            return ApiAnalisisTareaRepository(
+              baseUrl: baseUrl,
+              obtenerToken: () async {
+                final usuario = FirebaseAuth.instance.currentUser;
+
+                if (usuario == null) {
+                  return null;
+                }
+
+                return await usuario.getIdToken();
+              },
+            );
+          },
+        ),
+        Provider<DisponibilidadRepository>(
+          create: (_) =>
+          disponibilidadRepository ??
+              FirestoreDisponibilidadRepository(),
+        ),
       ],
       child: MaterialApp(
         title: 'Flow Academic',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-          useMaterial3: true,
-        ),
+        theme: AppTheme.lightTheme,
         home: const AuthGate(paginaPrincipal: _Sesion()),
       ),
     );
   }
 }
 
-/// Crea los providers de datos para el usuario con sesión iniciada.
 /// Crea los providers de datos para el usuario con sesión iniciada.
 class _Sesion extends StatelessWidget {
   const _Sesion();
@@ -68,17 +137,55 @@ class _Sesion extends StatelessWidget {
       key: ValueKey(usuario.id),
       providers: [
         ChangeNotifierProvider(
+          create: (c) => DisponibilidadProvider(
+            repositorio:
+            c.read<DisponibilidadRepository>(),
+
+            usuarioId: usuario.id,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (c) => RecomendacionesProvider(
+            repositorio: c.read<RecomendacionRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
           create: (c) => MateriasProvider(
-              repositorio: c.read<MateriaRepository>(), usuarioId: usuario.id),
+            repositorio: c.read<MateriaRepository>(),
+            usuarioId: usuario.id,
+          ),
         ),
         ChangeNotifierProvider(
           create: (c) => TareasProvider(
-              repositorio: c.read<TareaRepository>(), usuarioId: usuario.id),
+            repositorio: c.read<TareaRepository>(),
+            usuarioId: usuario.id,
+            analisisRepositorio: c.read<AnalisisTareaRepository>(),
+            obtenerNombreMateria: (id) {
+              final materias = c.read<MateriasProvider>().materias;
+
+              for (final materia in materias) {
+                if (materia.id == id) {
+                  return materia.nombre;
+                }
+              }
+
+              return 'Sin materia';
+            },
+          ),
         ),
         ChangeNotifierProvider(
           create: (c) => PrioridadesProvider(
             tareaRepositorio: c.read<TareaRepository>(),
             materiaRepositorio: c.read<MateriaRepository>(),
+            usuarioId: usuario.id,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (c) => PlanificacionProvider(
+            tareasProvider: c.read<TareasProvider>(),
+            prioridadesProvider: c.read<PrioridadesProvider>(),
+            disponibilidadProvider: c.read<DisponibilidadProvider>(),
+            sesionRepository: c.read<SesionRepository>(),
             usuarioId: usuario.id,
           ),
         ),
@@ -93,14 +200,43 @@ class _Inicio extends StatelessWidget {
 
   // La pantalla se abre en una ruta nueva, que no cuelga de los providers de la
   // sesión; por eso se pasa el provider ya existente con .value.
-  void _abrirMaterias(BuildContext context) {
-    final materias = context.read<MateriasProvider>();
+
+  Future<void> _editarTarea(BuildContext context, Tarea tarea) {
+    final materias = context.read<MateriasProvider>().materias;
+    final tareas = context.read<TareasProvider>();
+
+    return Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: tareas,
+          child: TareaFormPage(
+            materias: materias,
+            tareaInicial: tarea,
+            onGuardar: tareas.actualizar,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _verRecomendaciones(BuildContext context, Tarea tarea) {
+    final coincidencias = context.read<MateriasProvider>().materias.where(
+      (m) => m.id == tarea.materiaId,
+    );
+    final materia = coincidencias.isEmpty ? '' : coincidencias.first.nombre;
+    final provider = context.read<RecomendacionesProvider>();
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ChangeNotifierProvider.value(
-          value: materias,
-          child: const MateriasPage(),
+          value: provider,
+          child: RecomendacionPage(
+            titulo: tarea.titulo,
+            descripcion: tarea.descripcion,
+            materia: materia,
+          ),
         ),
       ),
     );
@@ -120,12 +256,64 @@ class _Inicio extends StatelessWidget {
     );
   }
 
+  Future<void> _nuevaMateria(BuildContext context) async {
+    final materias = context.read<MateriasProvider>();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MateriaFormPage(onGuardar: materias.crear),
+      ),
+    );
+  }
+
   Future<void> _nuevaTarea(BuildContext context) async {
-    final materias = context.read<MateriasProvider>().materias;
+    final materiasProvider = context.read<MateriasProvider>();
+
+    if (materiasProvider.cargando) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Estamos cargando tus materias.')),
+      );
+      return;
+    }
+
+    if (materiasProvider.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No pudimos cargar tus materias.')),
+      );
+      return;
+    }
+
+    final materias = materiasProvider.materias;
+
     if (materias.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Primero registra una materia para poder crear tareas.')));
-      _abrirMaterias(context);
+      final crearMateria = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Empecemos por una materia'),
+          content: const Text(
+            'Para organizar tus tareas, primero necesitas '
+            'registrar una materia.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Ahora no'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Crear materia'),
+            ),
+          ],
+        ),
+      );
+
+      if (!context.mounted) return;
+
+      if (crearMateria == true) {
+        await _nuevaMateria(context);
+      }
+
       return;
     }
 
@@ -137,12 +325,15 @@ class _Inicio extends StatelessWidget {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => TareaFormPage(
-          materias: materias,
-          onGuardar: (t) async {
-            await tareas.crear(t);
-            idCreada = t.id;
-          },
+        builder: (_) => ChangeNotifierProvider.value(
+          value: tareas,
+          child: TareaFormPage(
+            materias: materias,
+            onGuardar: (t) async {
+              await tareas.crear(t);
+              idCreada = t.id;
+            },
+          ),
         ),
       ),
     );
@@ -150,10 +341,13 @@ class _Inicio extends StatelessWidget {
     if (idCreada == null) return;
     final puesto = prioridades.posicionDe(idCreada!);
     if (puesto != null) {
-      mensajero.showSnackBar(SnackBar(
-        content: Text(
-            'Tarea guardada. Quedó en el puesto $puesto de ${prioridades.prioridades.length}.'),
-      ));
+      mensajero.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Tarea guardada. Quedó en el puesto $puesto de ${prioridades.prioridades.length}.',
+          ),
+        ),
+      );
     }
   }
 
@@ -180,61 +374,35 @@ class _Inicio extends StatelessWidget {
 class _InicioTemporal extends StatelessWidget {
   const _InicioTemporal();
 
-  Future<void> _cargarDatosDePrueba(BuildContext context) async {
-    final materias = context.read<MateriasProvider>();
-    await materias.crear(const Materia(
-        id: 'cal', nombre: 'Cálculo II', codigo: 'MAT-201',
-        docente: 'Docente', creditos: 5, promedio: 40));
-    await materias.crear(const Materia(
-        id: 'his', nombre: 'Historia', codigo: 'HUM-101',
-        docente: 'Docente', creditos: 3, promedio: 90));
-  }
+        onNuevaMateria: () => _nuevaMateria(context),
 
-  @override
-  Widget build(BuildContext context) {
-    final usuario = context.watch<AuthProvider>().usuario;
-    final materias = context.watch<MateriasProvider>();
-    final tareas = context.watch<TareasProvider>();
+        onEditar: (tarea) =>
+            _editarTarea(context, tarea),
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Hola, ${usuario?.nombre ?? ''}'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => context.read<AuthProvider>().signOut(),
-          ),
-        ],
+        onVerRecomendaciones: (tarea) =>
+            _verRecomendaciones(context, tarea),
       ),
-      body: ListView(
-        children: [
-          ListTile(
-            title: Text(
-                '${materias.materias.length} materias · ${tareas.tareas.length} tareas'),
-          ),
-          TextButton(
-            onPressed: () => _cargarDatosDePrueba(context),
-            child: const Text('Cargar materias de prueba'),
-          ),
-          for (final t in tareas.tareas)
-            ListTile(
-              title: Text(t.titulo),
-              subtitle: Text('${t.materiaId} · ${t.estado.name}'),
-            ),
-        ],
+
+      materias: MateriasPage(
+        onEditarTarea: (tarea) =>
+            _editarTarea(context, tarea),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva tarea'),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => TareaFormPage(
-              materias: materias.materias,
-              onGuardar: tareas.crear,
-            ),
-          ),
-        ),
+
+      calendario: CalendarioPage(
+        onEditar: (tarea) =>
+            _editarTarea(context, tarea),
+      ),
+
+      perfil: const PerfilPage(),
+
+      onLogout: () {
+        context.read<AuthProvider>().signOut();
+      },
+
+      floatingActionButton: AppCreateMenu(
+        onNuevaTarea: () => _nuevaTarea(context),
+
+        onNuevaMateria: () => _nuevaMateria(context),
       ),
     );
   }

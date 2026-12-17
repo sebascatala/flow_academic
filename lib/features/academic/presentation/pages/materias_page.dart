@@ -1,19 +1,33 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:flow_academic/core/widgets/confirmar_dialogo.dart';
 import '../../domain/entities/materia.dart';
 import '../providers/materias_provider.dart';
+import '../providers/tareas_provider.dart';
+import 'materia_detalle_page.dart';
+import '../widgets/materia_card.dart';
+import '../widgets/materias_resumen.dart';
+import '../widgets/materias_vacio.dart';
+
 import 'materia_form_page.dart';
 
 class MateriasPage extends StatelessWidget {
-  const MateriasPage({super.key});
+  const MateriasPage({
+    super.key,
+    required this.onEditarTarea,
+  });
+
+  final ValueChanged<Tarea> onEditarTarea;
 
   void _nueva(BuildContext context) {
     final provider = context.read<MateriasProvider>();
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => MateriaFormPage(onGuardar: provider.crear),
+        builder: (_) => MateriaFormPage(
+          onGuardar: provider.crear,
+        ),
       ),
     );
   }
@@ -58,58 +72,154 @@ class MateriasPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.watch<MateriasProvider>();
+    final materiasProvider =
+    context.watch<MateriasProvider>();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mis materias')),
-      body: _cuerpo(context, p),
-      floatingActionButton: p.materias.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-        onPressed: () => _nueva(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva materia'),
+    final tareasProvider =
+    context.watch<TareasProvider>();
+
+    return AppBackground(
+      child: AppContent(
+        child: _cuerpo(
+          context,
+          materiasProvider,
+          tareasProvider,
+        ),
       ),
     );
   }
 
-  Widget _cuerpo(BuildContext context, MateriasProvider p) {
-    if (p.cargando) return const Center(child: CircularProgressIndicator());
-
-    if (p.error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(p.error!, textAlign: TextAlign.center),
-        ),
+  Widget _cuerpo(
+      BuildContext context,
+      MateriasProvider materiasProvider,
+      TareasProvider tareasProvider,
+      ) {
+    if (materiasProvider.cargando ||
+        tareasProvider.cargando) {
+      return const Center(
+        child: CircularProgressIndicator(),
       );
     }
 
-    if (p.materias.isEmpty) {
-      final tema = Theme.of(context).textTheme;
+    final error =
+        materiasProvider.error ?? tareasProvider.error;
+
+    if (error != null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.menu_book_outlined, size: 64),
-              const SizedBox(height: 16),
-              Text('Aún no tienes materias',
-                  style: tema.titleLarge, textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              Text('Registra tus materias para poder crear tareas.',
-                  style: tema.bodyMedium, textAlign: TextAlign.center),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => _nueva(context),
-                child: const Text('Nueva materia'),
-              ),
-            ],
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Text(
+            error,
+            textAlign: TextAlign.center,
           ),
         ),
       );
     }
+
+    final materias = materiasProvider.materias;
+
+    if (materias.isEmpty) {
+      return MateriasVacio(
+        onNuevaMateria: () => _nueva(context),
+      );
+    }
+
+    final tema = Theme.of(context).textTheme;
+
+    // Agrupar las tareas por materia.
+    final tareasPorMateria = <String, List<Tarea>>{};
+
+    for (final tarea in tareasProvider.tareas) {
+      tareasPorMateria
+          .putIfAbsent(tarea.materiaId, () => [])
+          .add(tarea);
+    }
+
+    // Calcular el promedio general.
+    final promedioGeneral = materias.fold<double>(
+      0,
+          (suma, materia) => suma + materia.promedio,
+    ) /
+        materias.length;
+
+    // Contar las tareas pendientes de materias registradas.
+    final idsMaterias = materias
+        .map((materia) => materia.id)
+        .toSet();
+
+    final pendientes = tareasProvider.tareas.where(
+          (tarea) =>
+      idsMaterias.contains(tarea.materiaId) &&
+          tarea.estado == EstadoTarea.pendiente,
+    ).length;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+        100,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'TU ESPACIO ACADÉMICO',
+            style: tema.labelMedium?.copyWith(
+              color: AppColors.deepSage,
+              letterSpacing: 1.2,
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.sm),
+
+          Text(
+            'Tus materias.',
+            style: tema.headlineLarge,
+          ),
+
+          const SizedBox(height: AppSpacing.sm),
+
+          Text(
+            'Cada aprendizaje tiene su propio ritmo.',
+            style: tema.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.xl),
+
+          MateriasResumen(
+            totalMaterias: materias.length,
+            promedioGeneral: promedioGeneral,
+            tareasPendientes: pendientes,
+          ),
+
+          const SizedBox(height: AppSpacing.xl),
+
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Tu espacio de aprendizaje',
+                  style: tema.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: AppSpacing.sm),
+
+              Text(
+                materias.length == 1
+                    ? '1 materia'
+                    : '${materias.length} materias',
+                style: tema.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
 
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 88),

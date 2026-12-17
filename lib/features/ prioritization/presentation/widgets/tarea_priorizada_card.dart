@@ -18,24 +18,12 @@ class TareaPriorizadaCard extends StatelessWidget {
     required this.onCompletar,
     required this.onEditar,
     required this.onEliminar,
-    required this.onRegenerar,
-    required this.onVerRecursos,
-    this.regenerando = false,
-    this.segundosEsperaIA = 0,
-    this.servidorOcupadoIA = false,
   });
 
   final TareaPriorizada item;
   final VoidCallback onCompletar;
   final VoidCallback onEditar;
   final VoidCallback onEliminar;
-  final VoidCallback onRegenerar;
-  final bool regenerando;
-  final int segundosEsperaIA;
-  final bool servidorOcupadoIA;
-  final VoidCallback onVerRecursos;
-
-  bool get iaBloqueada => segundosEsperaIA > 0;
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
@@ -71,50 +59,19 @@ class TareaPriorizadaCard extends StatelessWidget {
                       color: primera ? AppColors.white : AppColors.deepSage,
                     ),
                   ),
-                ),
-
-                const SizedBox(width: 12),
-
-                if (primera)
-                  Expanded(
-                    child: Text(
-                      'TU SIGUIENTE PRIORIDAD',
-                      style: tema.textTheme.labelMedium?.copyWith(
-                        color: AppColors.deepSage,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  )
-                else
-                  const Spacer(),
-
+                const Spacer(),
                 PopupMenuButton<String>(
                   tooltip: 'Más opciones',
-                  enabled: !regenerando,
                   onSelected: (accion) {
                     if (accion == 'editar') {
                       onEditar();
-                    } else if (accion == 'eliminar') {
+                    } else {
                       onEliminar();
-                    } else if (accion == 'regenerar') {
-                      onRegenerar();
                     }
                   },
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'editar', child: Text('Editar')),
-                    PopupMenuItem(
-                      value: 'regenerar',
-                      enabled: t.descripcion.trim().isNotEmpty && !iaBloqueada,
-                      child: Text(
-                        analisis == null
-                            ? 'Generar análisis de IA'
-                            : 'Regenerar análisis de IA',
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'eliminar',
-                      child: Text('Eliminar'),
-                    ),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'editar', child: Text('Editar')),
+                    PopupMenuItem(value: 'eliminar', child: Text('Eliminar')),
                   ],
                 ),
               ],

@@ -28,19 +28,9 @@ class FirestoreTareaRepository implements TareaRepository {
       _col(usuarioId).doc(tareaId).update({'estado': 'completada'});
 
   @override
-  Future<void> actualizar(String usuarioId, Tarea tarea) {
-    final datos = TareaModel.toMap(tarea);
+  Future<void> actualizar(String usuarioId, Tarea tarea) =>
+      _col(usuarioId).doc(tarea.id).update(TareaModel.toMap(tarea));
 
-    // El progreso se gestiona mediante las sesiones.
-    datos.remove('duracionCompletadaMinutos');
-
-    // El estado se gestiona mediante marcarCompletada().
-    datos.remove('estado');
-
-    return _col(usuarioId)
-        .doc(tarea.id)
-        .update(datos);
-  }
   @override
   Future<void> eliminar(String usuarioId, String tareaId) =>
       _col(usuarioId).doc(tareaId).delete();

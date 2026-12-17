@@ -11,11 +11,7 @@ import 'package:flow_academic/core/widgets/app_form_header.dart';
 import 'package:flow_academic/core/widgets/app_form_section.dart';
 
 class MateriaFormPage extends StatefulWidget {
-  const MateriaFormPage({
-    super.key,
-    required this.onGuardar,
-    this.materiaInicial,
-  });
+  const MateriaFormPage({super.key, required this.onGuardar, this.materiaInicial});
 
   final Future<void> Function(Materia materia) onGuardar;
 
@@ -45,12 +41,10 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
       _codigo.text = m.codigo;
       _docente.text = m.docente;
       _creditos.text = m.creditos > 0 ? '${m.creditos}' : '';
-      _promedio.text = m.promedio == m.promedio.roundToDouble()
-          ? '${m.promedio.round()}'
-          : '${m.promedio}';
+      _promedio.text =
+      m.promedio == m.promedio.roundToDouble() ? '${m.promedio.round()}' : '${m.promedio}';
     }
   }
-
   @override
   void dispose() {
     _nombre.dispose();
@@ -70,9 +64,7 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
     });
 
     final materia = Materia(
-      id:
-          widget.materiaInicial?.id ??
-          DateTime.now().millisecondsSinceEpoch.toString(),
+      id: widget.materiaInicial?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       nombre: _nombre.text.trim(),
       codigo: _codigo.text.trim(),
       docente: _docente.text.trim(),
@@ -197,36 +189,19 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
   }
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context).textTheme;
-
-    return AppFormScaffold(
-      formKey: _formKey,
-      guardando: _guardando,
-      children: [
-        AppFormHeader(
-          icono: Icons.menu_book_outlined,
-          etiqueta: 'TU ESPACIO ACADÉMICO',
-          titulo: _editando
-              ? 'Editar materia.'
-              : 'Nueva materia.',
-          descripcion: _editando
-              ? 'Mantén actualizada tu información académica.'
-              : 'Cada aprendizaje tiene su lugar.',
-        ),
-
-        const SizedBox(height: AppSpacing.xl),
-
-        AppFormSection(
-          icono: Icons.school_outlined,
-          titulo: 'Información académica',
-          children: [
-            TextFormField(
-              controller: _nombre,
-              enabled: !_guardando,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nombre de la materia',
-                hintText: 'Ej. Ingeniería de Software',
+    return Scaffold(
+      appBar: AppBar(title: Text(_editando ? 'Editar materia' : 'Nueva materia')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            children: [
+              TextFormField(
+                controller: _nombre,
+                decoration: const InputDecoration(
+                    labelText: 'Nombre de la materia', border: OutlineInputBorder()),
+                validator: ValidadoresMateria.nombre,
               ),
               validator: ValidadoresMateria.nombre,
             ),
@@ -279,9 +254,23 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
               const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: 'Promedio actual (opcional)',
-                hintText: '0 – 100',
+              if (_errorGuardado != null) ...[
+                const SizedBox(height: 12),
+                Text(_errorGuardado!,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ],
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _guardando ? null : _guardar,
+                icon: _guardando
+                    ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.save),
+                label: Text(_editando ? 'Guardar cambios' : 'Guardar materia'),
+                style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14)),
               ),
               validator: ValidadoresMateria.promedio,
             ),

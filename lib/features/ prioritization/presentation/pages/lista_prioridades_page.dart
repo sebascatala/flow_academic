@@ -1,36 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:flow_academic/features/ prioritization/domain/entities/tarea_priorizada.dart';
-
-import '../providers/prioridades_provider.dart';
-import '../widgets/tarea_priorizada_card.dart';
-
+import '../../domain/entities/tarea_priorizada.dart';
+import 'package:flow_academic/features/ prioritization/presentation/providers/prioridades_provider.dart';
+import 'package:flow_academic/features/ prioritization/presentation/widgets/tarea_priorizada_card.dart';
+import 'package:flow_academic/core/widgets/confirmar_dialogo.dart';
 import 'package:flow_academic/features/academic/domain/entities/tarea.dart';
-import 'package:flow_academic/features/academic/presentation/providers/tareas_provider.dart';
-
-import '../../domain/exceptions/ia_exception.dart';
-
-import 'package:flow_academic/core/widgets/app_content.dart';
-
-import 'package:flow_academic/core/theme/app_colors.dart';
-
-import 'package:flow_academic/core/widgets/app_background.dart';
 
 class ListaPrioridadesPage extends StatelessWidget {
   const ListaPrioridadesPage({
     super.key,
     required this.onNuevaTarea,
-    required this.onNuevaMateria,
     required this.onEditar,
-    required this.onVerRecomendaciones,
     this.titulo = 'Prioridades',
     this.acciones = const [],
   });
 
   final VoidCallback onNuevaTarea;
-  final VoidCallback onNuevaMateria;
   final void Function(Tarea tarea) onEditar;
-  final void Function(Tarea tarea) onVerRecomendaciones;
   final String titulo;
   final List<Widget> acciones;
 
@@ -161,63 +147,16 @@ class ListaPrioridadesPage extends StatelessWidget {
           item: item,
           onCompletar: () => _completar(context, p, item),
           onEditar: () => onEditar(item.tarea),
-          onEliminar: () => _eliminar(context, item),
-          onRegenerar: () => _regenerar(context, item),
-          onVerRecursos: () => onVerRecomendaciones(item.tarea),
-          regenerando: tareas.estaRegenerando(item.tarea.id),
-          segundosEsperaIA: tareas.segundosEsperaIA,
-          servidorOcupadoIA: tareas.servidorOcupadoIA,
+          onEliminar: () => _eliminar(context, p, item),
         );
       },
     );
   }
-
-  Future<void> _eliminar(BuildContext context, TareaPriorizada item) async {
-    final tareas = context.read<TareasProvider>();
-    final mensajero = ScaffoldMessenger.of(context);
-
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Eliminar tarea'),
-        content: Text('¿Deseas eliminar "${item.tarea.titulo}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmar != true) return;
-
-    try {
-      await tareas.eliminar(item.tarea.id);
-
-      if (!mensajero.mounted) return;
-
-      mensajero.showSnackBar(
-        const SnackBar(content: Text('Tarea eliminada correctamente.')),
-      );
-    } catch (_) {
-      if (!mensajero.mounted) return;
-
-      mensajero.showSnackBar(
-        const SnackBar(content: Text('No se pudo eliminar la tarea.')),
-      );
-    }
-  }
-
   Future<void> _completar(
-    BuildContext context,
-    PrioridadesProvider p,
-    TareaPriorizada item,
-  ) async {
+      BuildContext context,
+      PrioridadesProvider p,
+      TareaPriorizada item,
+      ) async {
     final mensajero = ScaffoldMessenger.of(context);
 
     try {
@@ -226,15 +165,45 @@ class ListaPrioridadesPage extends StatelessWidget {
       if (!mensajero.mounted) return;
 
       mensajero.showSnackBar(
-        SnackBar(content: Text('Tarea completada: "${item.tarea.titulo}".')),
+        SnackBar(
+          content: Text(
+            'Tarea completada: "${item.tarea.titulo}".',
+          ),
+        ),
       );
     } catch (_) {
       if (!mensajero.mounted) return;
 
       mensajero.showSnackBar(
         const SnackBar(
-          content: Text('No se pudo completar la tarea. Intenta de nuevo.'),
+          content: Text(
+            'No se pudo completar la tarea. Intenta de nuevo.',
+          ),
         ),
+      );
+    }
+  }
+  Future<void> _eliminar(
+      BuildContext context, PrioridadesProvider p, TareaPriorizada item) async {
+    final mensajero = ScaffoldMessenger.of(context);
+    final confirmado = await confirmarEliminacion(
+      context,
+      titulo: 'Eliminar tarea',
+      mensaje: '¿Eliminar «${item.tarea.titulo}»? Esta acción no se puede deshacer.',
+    );
+    if (!confirmado) return;
+
+    try {
+      await p.eliminar(item.tarea.id);
+      mensajero.showSnackBar(
+        SnackBar(content: Text('Tarea eliminada: «${item.tarea.titulo}».')),
+      );
+    } catch (_) {
+      if (!mensajero.mounted) return;
+
+      mensajero.showSnackBar(
+        const SnackBar(
+            content: Text('No se pudo eliminar la tarea. Intenta de nuevo.')),
       );
     }
   }

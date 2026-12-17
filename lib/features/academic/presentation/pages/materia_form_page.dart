@@ -125,7 +125,7 @@ class _MateriaFormPageState extends State<MateriaFormPage> {
           );
         }
 
-        final promedio = numero!;
+        final promedio = numero;
 
         final textoPromedio =
         promedio == promedio.roundToDouble()

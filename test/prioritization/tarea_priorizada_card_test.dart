@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -124,32 +123,31 @@ void main() {
   // ====================================================
 
   group('Informacion y analisis de la tarjeta', () {
-    testWidgets('WC-01 Muestra la informacion basica',
-            (tester) async {
-          await montarTarjeta(tester);
+    testWidgets('WC-01 Muestra la informacion basica', (tester) async {
+      await montarTarjeta(tester);
 
-          expect(
-            find.text('Desarrollo de API REST'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Desarrollo de API REST'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Ingenieria de Software'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Ingenieria de Software'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('· vence en 3 días'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('· vence en 3 días'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Dificultad 3/5 · Importancia 4/5'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Dificultad 3/5 · Importancia 4/5'),
+        findsOneWidget,
+      );
 
-          expect(find.text('01'), findsOneWidget);
-        });
+      expect(find.text('01'), findsOneWidget);
+    });
 
     testWidgets('WC-02 Muestra la etiqueta de primera prioridad',
             (tester) async {
@@ -173,122 +171,119 @@ void main() {
             findsNothing,
           );
         });
-    testWidgets('WC-03 Muestra el analisis de IA',
-            (tester) async {
-          await montarTarjeta(
-            tester,
-            item: crearItem(
-              analisis: datos.analisisNuevo,
-            ),
-          );
 
-          expect(
-            find.text('Análisis de inteligencia artificial'),
-            findsOneWidget,
-          );
+    testWidgets('WC-03 Muestra el analisis de IA', (tester) async {
+      await montarTarjeta(
+        tester,
+        item: crearItem(
+          analisis: datos.analisisNuevo,
+        ),
+      );
 
-          expect(find.text('Complejidad'), findsOneWidget);
-          expect(find.text('Esfuerzo'), findsOneWidget);
-          expect(find.text('Tiempo estimado'), findsOneWidget);
+      expect(
+        find.text('Análisis de inteligencia artificial'),
+        findsOneWidget,
+      );
 
-          expect(find.text('4/5'), findsOneWidget);
-          expect(find.text('5/5'), findsOneWidget);
-          expect(find.text('4 h'), findsOneWidget);
-        });
+      expect(find.text('Complejidad'), findsOneWidget);
+      expect(find.text('Esfuerzo'), findsOneWidget);
+      expect(find.text('Tiempo estimado'), findsOneWidget);
 
-    testWidgets('WC-04 Muestra el estado sin analisis',
-            (tester) async {
-          await montarTarjeta(tester);
+      expect(find.text('4/5'), findsOneWidget);
+      expect(find.text('5/5'), findsOneWidget);
+      expect(find.text('4 h'), findsOneWidget);
+    });
 
-          expect(
-            find.text('Análisis de IA no disponible'),
-            findsOneWidget,
-          );
+    testWidgets('WC-04 Muestra el estado sin analisis', (tester) async {
+      await montarTarjeta(tester);
 
-          expect(
-            find.text('Generar análisis de IA'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Análisis de IA no disponible'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Análisis de inteligencia artificial'),
-            findsNothing,
-          );
-        });
+      expect(
+        find.text('Generar análisis de IA'),
+        findsOneWidget,
+      );
 
-    testWidgets('WC-05 Expande los detalles del analisis',
-            (tester) async {
-          await montarTarjeta(
-            tester,
-            item: crearItem(
-              analisis: datos.analisisNuevo,
-            ),
-          );
+      expect(
+        find.text('Análisis de inteligencia artificial'),
+        findsNothing,
+      );
+    });
 
-          await pulsarTexto(
-            tester,
-            'Ver detalles del análisis',
-          );
+    testWidgets('WC-05 Expande los detalles del analisis', (tester) async {
+      await montarTarjeta(
+        tester,
+        item: crearItem(
+          analisis: datos.analisisNuevo,
+        ),
+      );
 
-          expect(
-            find.text('Temas identificados'),
-            findsOneWidget,
-          );
+      await pulsarTexto(
+        tester,
+        'Ver detalles del análisis',
+      );
 
-          expect(find.text('API REST'), findsOneWidget);
-          expect(find.text('JWT'), findsOneWidget);
+      expect(
+        find.text('Temas identificados'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Requiere investigación'),
-            findsOneWidget,
-          );
+      expect(find.text('API REST'), findsOneWidget);
+      expect(find.text('JWT'), findsOneWidget);
 
-          expect(
-            find.text('Requiere práctica'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Requiere investigación'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Justificación del análisis'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Requiere práctica'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text(datos.analisisNuevo.justificacion),
-            findsOneWidget,
-          );
-        });
+      expect(
+        find.text('Justificación del análisis'),
+        findsOneWidget,
+      );
 
-    testWidgets('WC-06 Formatea correctamente el tiempo',
-            (tester) async {
-          const casos = {
-            45: '45 min',
-            120: '2 h',
-            150: '2 h 30 min',
-          };
+      expect(
+        find.text(datos.analisisNuevo.justificacion),
+        findsOneWidget,
+      );
+    });
 
-          for (final caso in casos.entries) {
-            final analisis = AnalisisTarea(
-              complejidad: 3,
-              esfuerzo: 3,
-              tiempoEstimadoMinutos: caso.key,
-              temas: const ['Programacion'],
-              requiereInvestigacion: false,
-              requierePractica: true,
-              justificacion: 'Analisis de prueba.',
-            );
+    testWidgets('WC-06 Formatea correctamente el tiempo', (tester) async {
+      const casos = {
+        45: '45 min',
+        120: '2 h',
+        150: '2 h 30 min',
+      };
 
-            await montarTarjeta(
-              tester,
-              item: crearItem(analisis: analisis),
-            );
+      for (final caso in casos.entries) {
+        final analisis = AnalisisTarea(
+          complejidad: 3,
+          esfuerzo: 3,
+          tiempoEstimadoMinutos: caso.key,
+          temas: const ['Programacion'],
+          requiereInvestigacion: false,
+          requierePractica: true,
+          justificacion: 'Analisis de prueba.',
+        );
 
-            expect(
-              find.text(caso.value),
-              findsOneWidget,
-            );
-          }
-        });
+        await montarTarjeta(
+          tester,
+          item: crearItem(analisis: analisis),
+        );
+
+        expect(
+          find.text(caso.value),
+          findsOneWidget,
+        );
+      }
+    });
   });
 
   // ====================================================
@@ -296,149 +291,145 @@ void main() {
   // ====================================================
 
   group('Generacion y regeneracion de IA', () {
-    testWidgets('WC-07 Ejecuta la generacion de analisis',
-            (tester) async {
-          int llamadas = 0;
+    testWidgets('WC-07 Ejecuta la generacion de analisis', (tester) async {
+      int llamadas = 0;
 
-          await montarTarjeta(
-            tester,
-            onRegenerar: () => llamadas++,
-          );
+      await montarTarjeta(
+        tester,
+        onRegenerar: () => llamadas++,
+      );
 
-          await pulsarTexto(
-            tester,
-            'Generar análisis de IA',
-          );
+      await pulsarTexto(
+        tester,
+        'Generar análisis de IA',
+      );
 
-          expect(llamadas, 1);
-        });
+      expect(llamadas, 1);
+    });
 
-    testWidgets('WC-08 Ejecuta la regeneracion de analisis',
-            (tester) async {
-          int llamadas = 0;
+    testWidgets('WC-08 Ejecuta la regeneracion de analisis', (tester) async {
+      int llamadas = 0;
 
-          await montarTarjeta(
-            tester,
-            item: crearItem(
-              analisis: datos.analisisOriginal,
-            ),
-            onRegenerar: () => llamadas++,
-          );
+      await montarTarjeta(
+        tester,
+        item: crearItem(
+          analisis: datos.analisisOriginal,
+        ),
+        onRegenerar: () => llamadas++,
+      );
 
-          await pulsarTexto(
-            tester,
-            'Regenerar análisis',
-          );
+      await pulsarTexto(
+        tester,
+        'Regenerar análisis',
+      );
 
-          expect(llamadas, 1);
-        });
+      expect(llamadas, 1);
+    });
 
-    testWidgets('WC-09 Bloquea IA si no hay descripcion',
-            (tester) async {
-          int llamadas = 0;
+    testWidgets('WC-09 Bloquea IA si no hay descripcion', (tester) async {
+      int llamadas = 0;
 
-          await montarTarjeta(
-            tester,
-            item: crearItem(descripcion: '   '),
-            onRegenerar: () => llamadas++,
-          );
+      await montarTarjeta(
+        tester,
+        item: crearItem(descripcion: '   '),
+        onRegenerar: () => llamadas++,
+      );
 
-          expect(
-            find.text(
-              'Agrega una descripción a la tarea '
-                  'para generar un análisis de IA.',
-            ),
-            findsOneWidget,
-          );
+      expect(
+        find.text(
+          'Agrega una descripción a la tarea '
+              'para generar un análisis de IA.',
+        ),
+        findsOneWidget,
+      );
 
-          final finder = find.widgetWithText(
-            FilledButton,
-            'Generar análisis de IA',
-          );
+      final finder = find.widgetWithText(
+        FilledButton,
+        'Generar análisis de IA',
+      );
 
-          final boton = tester.widget<FilledButton>(finder);
+      final boton = tester.widget<FilledButton>(finder);
 
-          expect(boton.onPressed, isNull);
+      expect(boton.onPressed, isNull);
 
-          await tester.tap(finder);
-          await tester.pump();
+      await tester.tap(finder);
+      await tester.pump();
 
-          expect(llamadas, 0);
+      expect(llamadas, 0);
 
-          await abrirMenu(tester);
+      await abrirMenu(tester);
 
-          final opcion = tester.widget<PopupMenuItem<String>>(
-            find.widgetWithText(
-              PopupMenuItem<String>,
-              'Generar análisis de IA',
-            ),
-          );
+      final opcion = tester.widget<PopupMenuItem<String>>(
+        find.widgetWithText(
+          PopupMenuItem<String>,
+          'Generar análisis de IA',
+        ),
+      );
 
-          expect(opcion.enabled, isFalse);
-        });
+      expect(opcion.enabled, isFalse);
+    });
 
-    testWidgets('WC-10 Muestra el procesamiento de IA',
-            (tester) async {
-          await montarTarjeta(
-            tester,
-            regenerando: true,
-          );
+    testWidgets('WC-10 Muestra el procesamiento de IA', (tester) async {
+      await montarTarjeta(
+        tester,
+        regenerando: true,
+      );
 
-          expect(
-            find.text('Analizando tarea...'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Analizando tarea...'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.byType(LinearProgressIndicator),
-            findsOneWidget,
-          );
+      expect(
+        find.byType(LinearProgressIndicator),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Generar análisis de IA'),
-            findsNothing,
-          );
+      expect(
+        find.text('Generar análisis de IA'),
+        findsNothing,
+      );
 
-          final completar = tester.widget<TextButton>(
-            find.widgetWithText(
-              TextButton,
-              'Completar',
-            ),
-          );
+      final completar = tester.widget<FilledButton>(
+        find.widgetWithText(
+          FilledButton,
+          'Completar',
+        ),
+      );
 
-          expect(completar.onPressed, isNull);
+      expect(completar.onPressed, isNull);
 
-          final menu = tester.widget<PopupMenuButton<String>>(
-            find.byType(PopupMenuButton<String>),
-          );
+      final menu = tester.widget<PopupMenuButton<String>>(
+        find.byType(PopupMenuButton<String>),
+      );
 
-          expect(menu.enabled, isFalse);
+      expect(menu.enabled, isFalse);
 
-          // Comprobar tambien la regeneracion de
-          // una tarea que ya contiene un analisis.
-          await montarTarjeta(
-            tester,
-            item: crearItem(
-              analisis: datos.analisisOriginal,
-            ),
-            regenerando: true,
-          );
+      // Comprobar tambien la regeneracion de
+      // una tarea que ya contiene un analisis.
+      await montarTarjeta(
+        tester,
+        item: crearItem(
+          analisis: datos.analisisOriginal,
+        ),
+        regenerando: true,
+      );
 
-          expect(
-            find.text('Regenerando análisis de IA...'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Regenerando análisis de IA...'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.byType(LinearProgressIndicator),
-            findsOneWidget,
-          );
+      expect(
+        find.byType(LinearProgressIndicator),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Regenerar análisis'),
-            findsNothing,
-          );
-        });
+      expect(
+        find.text('Regenerar análisis'),
+        findsNothing,
+      );
+    });
   });
 
   // ====================================================
@@ -446,84 +437,82 @@ void main() {
   // ====================================================
 
   group('Bloqueos temporales de inteligencia artificial', () {
-    testWidgets('WC-11 Bloquea por limite de solicitudes',
-            (tester) async {
-          await montarTarjeta(
-            tester,
-            segundosEsperaIA: 60,
-          );
+    testWidgets('WC-11 Bloquea por limite de solicitudes', (tester) async {
+      await montarTarjeta(
+        tester,
+        segundosEsperaIA: 60,
+      );
 
-          expect(
-            find.text('Límite de solicitudes alcanzado'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Límite de solicitudes alcanzado'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text(
-              'Podrás solicitar otro análisis en 60 segundos.',
-            ),
-            findsOneWidget,
-          );
+      expect(
+        find.text(
+          'Podrás solicitar otro análisis en 60 segundos.',
+        ),
+        findsOneWidget,
+      );
 
-          final boton = tester.widget<FilledButton>(
-            find.widgetWithText(
-              FilledButton,
-              'Reintentar en 60 s',
-            ),
-          );
+      final boton = tester.widget<FilledButton>(
+        find.widgetWithText(
+          FilledButton,
+          'Reintentar en 60 s',
+        ),
+      );
 
-          expect(boton.onPressed, isNull);
+      expect(boton.onPressed, isNull);
 
-          await abrirMenu(tester);
+      await abrirMenu(tester);
 
-          final opcion = tester.widget<PopupMenuItem<String>>(
-            find.widgetWithText(
-              PopupMenuItem<String>,
-              'Generar análisis de IA',
-            ),
-          );
+      final opcion = tester.widget<PopupMenuItem<String>>(
+        find.widgetWithText(
+          PopupMenuItem<String>,
+          'Generar análisis de IA',
+        ),
+      );
 
-          expect(opcion.enabled, isFalse);
-        });
+      expect(opcion.enabled, isFalse);
+    });
 
-    testWidgets('WC-12 Bloquea por servidor ocupado',
-            (tester) async {
-          await montarTarjeta(
-            tester,
-            item: crearItem(
-              analisis: datos.analisisOriginal,
-            ),
-            segundosEsperaIA: 5,
-            servidorOcupadoIA: true,
-          );
+    testWidgets('WC-12 Bloquea por servidor ocupado', (tester) async {
+      await montarTarjeta(
+        tester,
+        item: crearItem(
+          analisis: datos.analisisOriginal,
+        ),
+        segundosEsperaIA: 5,
+        servidorOcupadoIA: true,
+      );
 
-          expect(
-            find.text('Servidor temporalmente ocupado'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Servidor temporalmente ocupado'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text(
-              'Hay demasiados análisis en curso. '
-                  'Intenta nuevamente en 5 segundos.',
-            ),
-            findsOneWidget,
-          );
+      expect(
+        find.text(
+          'Hay demasiados análisis en curso. '
+              'Intenta nuevamente en 5 segundos.',
+        ),
+        findsOneWidget,
+      );
 
-          final boton = tester.widget<TextButton>(
-            find.widgetWithText(
-              TextButton,
-              'Reintentar en 5 s',
-            ),
-          );
+      final boton = tester.widget<TextButton>(
+        find.widgetWithText(
+          TextButton,
+          'Reintentar en 5 s',
+        ),
+      );
 
-          expect(boton.onPressed, isNull);
+      expect(boton.onPressed, isNull);
 
-          expect(
-            find.text('Análisis de inteligencia artificial'),
-            findsOneWidget,
-          );
-        });
+      expect(
+        find.text('Análisis de inteligencia artificial'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('WC-13 Actualiza visualmente la cuenta regresiva',
             (tester) async {
@@ -588,73 +577,71 @@ void main() {
   // ====================================================
 
   group('Explicacion del orden de prioridades', () {
-    testWidgets('WC-14 Explica la priorizacion tradicional',
-            (tester) async {
-          await montarTarjeta(tester);
+    testWidgets('WC-14 Explica la priorizacion tradicional', (tester) async {
+      await montarTarjeta(tester);
 
-          await pulsarTexto(
-            tester,
-            '¿Por qué este orden?',
-          );
+      await pulsarTexto(
+        tester,
+        '¿Por qué este orden?',
+      );
 
-          expect(
-            find.text(
-              'Orden calculado mediante la regla tradicional '
-                  'de priorización.',
-            ),
-            findsOneWidget,
-          );
+      expect(
+        find.text(
+          'Orden calculado mediante la regla tradicional '
+              'de priorización.',
+        ),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Puntaje de prioridad: 75.0/100'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Puntaje de prioridad: 75.0/100'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Fecha de entrega'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Fecha de entrega'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Rendimiento en la materia'),
-            findsOneWidget,
-          );
+      expect(
+        find.text('Rendimiento en la materia'),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text('Promedio 70 de 100'),
-            findsOneWidget,
-          );
-        });
+      expect(
+        find.text('Promedio 70 de 100'),
+        findsOneWidget,
+      );
+    });
 
-    testWidgets('WC-15 Explica la priorizacion hibrida',
-            (tester) async {
-          await montarTarjeta(
-            tester,
-            item: crearItem(
-              analisis: datos.analisisNuevo,
-            ),
-          );
+    testWidgets('WC-15 Explica la priorizacion hibrida', (tester) async {
+      await montarTarjeta(
+        tester,
+        item: crearItem(
+          analisis: datos.analisisNuevo,
+        ),
+      );
 
-          await pulsarTexto(
-            tester,
-            '¿Por qué este orden?',
-          );
+      await pulsarTexto(
+        tester,
+        '¿Por qué este orden?',
+      );
 
-          expect(
-            find.text(
-              'Orden calculado mediante una regla híbrida '
-                  'que combina factores académicos y análisis de IA.',
-            ),
-            findsOneWidget,
-          );
+      expect(
+        find.text(
+          'Orden calculado mediante una regla híbrida '
+              'que combina factores académicos y análisis de IA.',
+        ),
+        findsOneWidget,
+      );
 
-          expect(
-            find.text(
-              'Los pesos de priorización son provisionales.',
-            ),
-            findsOneWidget,
-          );
-        });
+      expect(
+        find.text(
+          'Los pesos de priorización son provisionales.',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 
   // ====================================================
@@ -662,51 +649,48 @@ void main() {
   // ====================================================
 
   group('Acciones de la tarjeta de tareas', () {
-    testWidgets('WC-16 Ejecuta la accion editar',
-            (tester) async {
-          int llamadas = 0;
+    testWidgets('WC-16 Ejecuta la accion editar', (tester) async {
+      int llamadas = 0;
 
-          await montarTarjeta(
-            tester,
-            onEditar: () => llamadas++,
-          );
+      await montarTarjeta(
+        tester,
+        onEditar: () => llamadas++,
+      );
 
-          await abrirMenu(tester);
-          await pulsarTexto(tester, 'Editar');
+      await abrirMenu(tester);
+      await pulsarTexto(tester, 'Editar');
 
-          expect(llamadas, 1);
-        });
+      expect(llamadas, 1);
+    });
 
-    testWidgets('WC-17 Ejecuta la accion eliminar',
-            (tester) async {
-          int llamadas = 0;
+    testWidgets('WC-17 Ejecuta la accion eliminar', (tester) async {
+      int llamadas = 0;
 
-          await montarTarjeta(
-            tester,
-            onEliminar: () => llamadas++,
-          );
+      await montarTarjeta(
+        tester,
+        onEliminar: () => llamadas++,
+      );
 
-          await abrirMenu(tester);
-          await pulsarTexto(tester, 'Eliminar');
+      await abrirMenu(tester);
+      await pulsarTexto(tester, 'Eliminar');
 
-          expect(llamadas, 1);
-        });
+      expect(llamadas, 1);
+    });
 
-    testWidgets('WC-18 Ejecuta la accion completar',
-            (tester) async {
-          int llamadas = 0;
+    testWidgets('WC-18 Ejecuta la accion completar', (tester) async {
+      int llamadas = 0;
 
-          await montarTarjeta(
-            tester,
-            onCompletar: () => llamadas++,
-          );
+      await montarTarjeta(
+        tester,
+        onCompletar: () => llamadas++,
+      );
 
-          await pulsarTexto(
-            tester,
-            'Completar',
-          );
+      await pulsarTexto(
+        tester,
+        'Completar',
+      );
 
-          expect(llamadas, 1);
-        });
+      expect(llamadas, 1);
+    });
   });
 }

@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +10,7 @@ import 'package:flow_academic/features/academic/domain/entities/analisis_tarea.d
 import 'package:flow_academic/features/academic/presentation/pages/tarea_form_page.dart';
 import 'package:flow_academic/features/academic/presentation/providers/tareas_provider.dart';
 import 'package:flow_academic/features/ prioritization/domain/exceptions/ia_exception.dart';
-
+import 'package:flow_academic/core/widgets/app_level_selector.dart';
 import 'tareas_provider_test.dart' as datos;
 
 // ======================================================
@@ -67,7 +66,7 @@ void main() {
       }) async {
     // Configurar una pantalla virtual suficientemente grande.
     tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.physicalSize = const Size(1080, 4000);
 
     // Restaurar la configuracion al finalizar cada prueba.
     addTearDown(() {
@@ -121,12 +120,51 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder campoTexto(String etiqueta) {
+    return find.ancestor(
+      of: find.byWidgetPredicate(
+            (widget) =>
+        widget is InputDecorator &&
+            widget.decoration.labelText == etiqueta,
+      ),
+      matching: find.byType(TextFormField),
+    );
+  }
+
+  Finder botonGuardar() {
+    return find.ancestor(
+      of: find.text('Guardar tarea'),
+      matching: find.byType(FilledButton),
+    );
+  }
+
+  Future<void> seleccionarNivel(
+      WidgetTester tester, {
+        required int indice,
+        required int nivel,
+      }) async {
+    final selector = find.byType(AppLevelSelector).at(indice);
+
+    final opcion = find.descendant(
+      of: selector,
+      matching: find.text('$nivel'),
+    );
+
+    await tester.ensureVisible(opcion);
+    await tester.tap(opcion);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> llenarFormulario(
       WidgetTester tester, {
         String descripcion = 'Implementar una API REST',
       }) async {
+    final titulo = campoTexto('Título de la tarea');
+
+    await tester.ensureVisible(titulo);
+
     await tester.enterText(
-      find.byType(TextFormField).first,
+      titulo,
       'Desarrollo de API REST',
     );
 
@@ -136,7 +174,8 @@ void main() {
       materiaPrueba.nombre,
     );
 
-    final campoFecha = find.text('Elige una fecha');
+    // Fecha de entrega
+    final campoFecha = find.text('Selecciona una fecha');
 
     await tester.ensureVisible(campoFecha);
     await tester.tap(campoFecha);
@@ -156,19 +195,22 @@ void main() {
     await tester.tap(find.text(aceptar));
     await tester.pumpAndSettle();
 
-    await seleccionarOpcion(
+    // Dificultad
+    await seleccionarNivel(
       tester,
-      find.byType(DropdownButtonFormField<int>).at(0),
-      'Nivel 3',
+      indice: 0,
+      nivel: 3,
     );
 
-    await seleccionarOpcion(
+    // Importancia
+    await seleccionarNivel(
       tester,
-      find.byType(DropdownButtonFormField<int>).at(1),
-      'Nivel 4',
+      indice: 1,
+      nivel: 4,
     );
 
-    final campoDescripcion = find.byType(TextFormField).last;
+    // Descripción
+    final campoDescripcion = campoTexto('Descripción (opcional)');
 
     await tester.ensureVisible(campoDescripcion);
 
@@ -178,14 +220,12 @@ void main() {
     );
 
     FocusManager.instance.primaryFocus?.unfocus();
+
     await tester.pumpAndSettle();
   }
 
   Future<void> pulsarGuardar(WidgetTester tester) async {
-    final boton = find.widgetWithText(
-      FilledButton,
-      'Guardar tarea',
-    );
+    final boton = botonGuardar();
 
     await tester.ensureVisible(boton);
     await tester.tap(boton);
@@ -197,124 +237,139 @@ void main() {
   // ====================================================
 
   group('Renderizacion y validaciones del formulario', () {
-    testWidgets('WF-01 Renderiza el formulario correctamente',
-            (tester) async {
-          await montarFormulario(tester);
+    testWidgets(
+      'WF-01 Renderiza el formulario correctamente',
+          (tester) async {
+        await montarFormulario(tester);
 
-          expect(find.text('Nueva tarea'), findsOneWidget);
-          expect(find.text('Título de la tarea'), findsOneWidget);
-          expect(find.text('Materia'), findsOneWidget);
-          expect(find.text('Fecha de entrega'), findsOneWidget);
-          expect(find.text('Dificultad (1 a 5)'), findsOneWidget);
-          expect(find.text('Importancia (1 a 5)'), findsOneWidget);
-        });
+        expect(find.text('Nueva tarea.'), findsOneWidget);
+        expect(find.text('Título de la tarea'), findsOneWidget);
+        expect(find.text('Materia'), findsOneWidget);
+        expect(find.text('Fecha de entrega'), findsOneWidget);
+        expect(find.text('Dificultad'), findsOneWidget);
+        expect(find.text('Importancia'), findsOneWidget);
 
-    testWidgets('WF-02 Muestra aviso cuando no existen materias',
-            (tester) async {
-          await montarFormulario(
-            tester,
-            materias: const [],
-          );
+        expect(
+          find.byType(AppLevelSelector),
+          findsNWidgets(2),
+        );
+      },
+    );
 
-          expect(
-            find.text(
-              'Primero registra una materia para poder crear tareas.',
-            ),
-            findsOneWidget,
-          );
-        });
+    testWidgets(
+      'WF-02 Muestra aviso cuando no existen materias',
+          (tester) async {
+        await montarFormulario(
+          tester,
+          materias: const [],
+        );
 
-    testWidgets('WF-03 Deshabilita guardado sin materias',
-            (tester) async {
-          await montarFormulario(
-            tester,
-            materias: const [],
-          );
+        expect(
+          find.text(
+            'Primero registra una materia para poder crear tareas.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
-          final finder = find.widgetWithText(
-            FilledButton,
-            'Guardar tarea',
-          );
+    testWidgets(
+      'WF-03 Deshabilita guardado sin materias',
+          (tester) async {
+        await montarFormulario(
+          tester,
+          materias: const [],
+        );
 
-          await tester.ensureVisible(finder);
+        final finder = botonGuardar();
 
-          final boton = tester.widget<FilledButton>(finder);
+        await tester.ensureVisible(finder);
 
-          expect(boton.onPressed, isNull);
-          expect(repositorio.llamadasCrear, 0);
-        });
+        final boton = tester.widget<FilledButton>(finder);
 
-    testWidgets('WF-04 Valida los campos obligatorios',
-            (tester) async {
-          await montarFormulario(tester);
-          await pulsarGuardar(tester);
-          await tester.pumpAndSettle();
+        expect(boton.onPressed, isNull);
+        expect(repositorio.llamadasCrear, 0);
+      },
+    );
 
-          expect(
-            find.text('Escribe un título para la tarea.'),
-            findsOneWidget,
-          );
+    testWidgets(
+      'WF-04 Valida los campos obligatorios',
+          (tester) async {
+        await montarFormulario(tester);
+        await pulsarGuardar(tester);
+        await tester.pumpAndSettle();
 
-          expect(
-            find.text('Elige una materia.'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Escribe un título para la tarea.'),
+          findsOneWidget,
+        );
 
-          expect(
-            find.text('Elige la fecha de entrega.'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Elige una materia.'),
+          findsOneWidget,
+        );
 
-          expect(
-            find.text('Elige una dificultad del 1 al 5.'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Elige la fecha de entrega.'),
+          findsOneWidget,
+        );
 
-          expect(
-            find.text('Elige una importancia del 1 al 5.'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Elige una dificultad del 1 al 5.'),
+          findsOneWidget,
+        );
 
-          expect(repositorio.llamadasCrear, 0);
-          expect(repositorioIA.llamadas, 0);
-        });
-    testWidgets('WF-05 Carga los datos al editar una tarea',
-            (tester) async {
-          final tarea = datos.crearTarea();
+        expect(
+          find.text('Elige una importancia del 1 al 5.'),
+          findsOneWidget,
+        );
 
-          await montarFormulario(
-            tester,
-            tareaInicial: tarea,
-          );
+        expect(repositorio.llamadasCrear, 0);
+        expect(repositorioIA.llamadas, 0);
+      },
+    );
 
-          expect(find.text('Editar tarea'), findsOneWidget);
+    testWidgets(
+      'WF-05 Carga los datos al editar una tarea',
+          (tester) async {
+        final tarea = datos.crearTarea();
 
-          final titulo = tester.widget<TextFormField>(
-            find.byType(TextFormField).first,
-          );
+        await montarFormulario(
+          tester,
+          tareaInicial: tarea,
+        );
 
-          expect(titulo.controller?.text, tarea.titulo);
+        expect(find.text('Editar tarea.'), findsOneWidget);
 
-          final materia = tester.widget<
-              DropdownButtonFormField<Materia>>(
-            find.byType(DropdownButtonFormField<Materia>),
-          );
+        final titulo = tester.widget<TextFormField>(
+          campoTexto('Título de la tarea'),
+        );
 
-          expect(materia.initialValue, materiaPrueba);
+        expect(titulo.controller?.text, tarea.titulo);
 
-          final dificultad = tester.widget<
-              DropdownButtonFormField<int>>(
-            find.byType(DropdownButtonFormField<int>).at(0),
-          );
+        final materia = tester.widget<DropdownButtonFormField<Materia>>(
+          find.byType(DropdownButtonFormField<Materia>),
+        );
 
-          final importancia = tester.widget<
-              DropdownButtonFormField<int>>(
-            find.byType(DropdownButtonFormField<int>).at(1),
-          );
+        expect(materia.initialValue, materiaPrueba);
 
-          expect(dificultad.initialValue, tarea.dificultad);
-          expect(importancia.initialValue, tarea.importancia);
-        });
+        final dificultad = tester.state<FormFieldState<int>>(
+          find.byType(AppLevelSelector).at(0),
+        );
+
+        final importancia = tester.state<FormFieldState<int>>(
+          find.byType(AppLevelSelector).at(1),
+        );
+
+        expect(dificultad.value, tarea.dificultad);
+        expect(importancia.value, tarea.importancia);
+
+        expect(
+          find.text('Guardar cambios'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   // ====================================================
@@ -322,178 +377,187 @@ void main() {
   // ====================================================
 
   group('Guardado y procesamiento de tareas', () {
-    testWidgets('WF-06 Guarda una tarea valida',
-            (tester) async {
-          await montarFormulario(tester);
-          await llenarFormulario(tester);
-          await pulsarGuardar(tester);
+    testWidgets(
+      'WF-06 Guarda una tarea valida',
+          (tester) async {
+        await montarFormulario(tester);
+        await llenarFormulario(tester);
+        await pulsarGuardar(tester);
 
-          await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-          expect(repositorio.llamadasCrear, 1);
-          expect(repositorioIA.llamadas, 1);
+        expect(repositorio.llamadasCrear, 1);
+        expect(repositorioIA.llamadas, 1);
 
-          final tarea = repositorio.tareas.single;
+        final tarea = repositorio.tareas.single;
 
-          expect(tarea.titulo, 'Desarrollo de API REST');
-          expect(tarea.materiaId, materiaPrueba.id);
-          expect(tarea.dificultad, 3);
-          expect(tarea.importancia, 4);
-          expect(tarea.analisisIA, datos.analisisNuevo);
+        expect(tarea.titulo, 'Desarrollo de API REST');
+        expect(tarea.materiaId, materiaPrueba.id);
+        expect(tarea.dificultad, 3);
+        expect(tarea.importancia, 4);
+        expect(tarea.analisisIA, datos.analisisNuevo);
 
-          expect(find.byType(TareaFormPage), findsNothing);
-        });
+        expect(find.byType(TareaFormPage), findsNothing);
+      },
+    );
 
-    testWidgets('WF-07 Muestra el procesamiento de IA',
-            (tester) async {
-          final completer = Completer<AnalisisTarea>();
+    testWidgets(
+      'WF-07 Muestra el procesamiento de IA',
+          (tester) async {
+        final completer = Completer<AnalisisTarea>();
 
-          repositorioIA.pendiente = completer;
+        repositorioIA.pendiente = completer;
 
-          await montarFormulario(tester);
-          await llenarFormulario(tester);
-          await pulsarGuardar(tester);
+        await montarFormulario(tester);
+        await llenarFormulario(tester);
+        await pulsarGuardar(tester);
 
-          await tester.pump();
+        await tester.pump();
 
-          expect(provider.analizando, isTrue);
-          expect(repositorio.llamadasCrear, 0);
+        expect(provider.analizando, isTrue);
+        expect(repositorio.llamadasCrear, 0);
 
-          expect(
-            find.text('Analizando...'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Analizando...'),
+          findsOneWidget,
+        );
 
-          completer.complete(datos.analisisNuevo);
+        completer.complete(datos.analisisNuevo);
 
-          await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-          expect(provider.analizando, isFalse);
-          expect(repositorio.llamadasCrear, 1);
-        });
+        expect(provider.analizando, isFalse);
+        expect(repositorio.llamadasCrear, 1);
+      },
+    );
 
-    testWidgets('WF-08 Muestra el indicador de almacenamiento',
-            (tester) async {
-          final completer = Completer<void>();
+    testWidgets(
+      'WF-08 Muestra el indicador de almacenamiento',
+          (tester) async {
+        final completer = Completer<void>();
 
-          await montarFormulario(
-            tester,
-            onGuardar: (_) => completer.future,
-          );
+        await montarFormulario(
+          tester,
+          onGuardar: (_) => completer.future,
+        );
 
-          await llenarFormulario(tester);
-          await pulsarGuardar(tester);
-          await tester.pump();
+        await llenarFormulario(tester);
+        await pulsarGuardar(tester);
+        await tester.pump();
 
-          expect(
-            find.text('Guardando...'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Guardando...'),
+          findsOneWidget,
+        );
 
-          expect(provider.analizando, isFalse);
+        expect(provider.analizando, isFalse);
 
-          completer.complete();
+        completer.complete();
 
-          await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-          expect(find.byType(TareaFormPage), findsNothing);
-        });
+        expect(find.byType(TareaFormPage), findsNothing);
+      },
+    );
 
-    testWidgets('WF-09 Evita guardados duplicados',
-            (tester) async {
-          final completer = Completer<void>();
-          int llamadas = 0;
+    testWidgets(
+      'WF-09 Evita guardados duplicados',
+          (tester) async {
+        final completer = Completer<void>();
+        int llamadas = 0;
 
-          await montarFormulario(
-            tester,
-            onGuardar: (_) {
-              llamadas++;
-              return completer.future;
-            },
-          );
+        await montarFormulario(
+          tester,
+          onGuardar: (_) {
+            llamadas++;
+            return completer.future;
+          },
+        );
 
-          await llenarFormulario(tester);
-          await pulsarGuardar(tester);
-          await tester.pump();
+        await llenarFormulario(tester);
+        await pulsarGuardar(tester);
+        await tester.pump();
 
-          final finder = find.widgetWithText(
-            FilledButton,
-            'Guardando...',
-          );
+        final finder = find.ancestor(
+          of: find.text('Guardando...'),
+          matching: find.byType(FilledButton),
+        );
 
-          await tester.ensureVisible(finder);
+        await tester.ensureVisible(finder);
 
-          final boton = tester.widget<FilledButton>(finder);
+        final boton = tester.widget<FilledButton>(finder);
 
-          expect(boton.onPressed, isNull);
+        expect(boton.onPressed, isNull);
 
-          await tester.tap(finder);
-          await tester.pump();
+        await tester.tap(finder);
+        await tester.pump();
 
-          expect(llamadas, 1);
+        expect(llamadas, 1);
 
-          completer.complete();
+        completer.complete();
 
-          await tester.pumpAndSettle();
-        });
+        await tester.pumpAndSettle();
+      },
+    );
 
-    testWidgets('WF-10 Muestra error si falla el almacenamiento',
-            (tester) async {
-          await montarFormulario(
-            tester,
-            onGuardar: (_) async {
-              throw Exception('Error de almacenamiento');
-            },
-          );
+    testWidgets(
+      'WF-10 Muestra error si falla el almacenamiento',
+          (tester) async {
+        await montarFormulario(
+          tester,
+          onGuardar: (_) async {
+            throw Exception('Error de almacenamiento');
+          },
+        );
 
-          await llenarFormulario(tester);
-          await pulsarGuardar(tester);
-          await tester.pumpAndSettle();
+        await llenarFormulario(tester);
+        await pulsarGuardar(tester);
+        await tester.pumpAndSettle();
 
-          final mensaje = find.text(
-            'No se pudo guardar la tarea. '
-                'Revisa tu conexión e intenta de nuevo.',
-          );
+        final mensaje = find.text(
+          'No se pudo guardar la tarea. '
+              'Revisa tu conexión e intenta de nuevo.',
+        );
 
-          await tester.scrollUntilVisible(
-            mensaje,
-            100,
-            scrollable: find.byType(Scrollable).first,
-          );
+        await tester.scrollUntilVisible(
+          mensaje,
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
 
-          expect(mensaje, findsOneWidget);
-          expect(find.byType(TareaFormPage), findsOneWidget);
+        expect(mensaje, findsOneWidget);
+        expect(find.byType(TareaFormPage), findsOneWidget);
 
-          final boton = tester.widget<FilledButton>(
-            find.widgetWithText(
-              FilledButton,
-              'Guardar tarea',
-            ),
-          );
+        final boton = tester.widget<FilledButton>(
+          botonGuardar(),
+        );
 
-          expect(boton.onPressed, isNotNull);
-        });
+        expect(boton.onPressed, isNotNull);
+      },
+    );
 
-    testWidgets('WF-11 Guarda la tarea aunque falle la IA',
-            (tester) async {
-          repositorioIA.error = const IATimeoutException();
+    testWidgets(
+      'WF-11 Guarda la tarea aunque falle la IA',
+          (tester) async {
+        repositorioIA.error = const IATimeoutException();
 
-          await montarFormulario(tester);
-          await llenarFormulario(tester);
-          await pulsarGuardar(tester);
+        await montarFormulario(tester);
+        await llenarFormulario(tester);
+        await pulsarGuardar(tester);
 
-          await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-          expect(repositorioIA.llamadas, 1);
-          expect(repositorio.llamadasCrear, 1);
-          expect(repositorio.tareas.single.analisisIA, isNull);
+        expect(repositorioIA.llamadas, 1);
+        expect(repositorio.llamadasCrear, 1);
+        expect(repositorio.tareas.single.analisisIA, isNull);
 
-          expect(
-            provider.ultimoErrorIA,
-            isA<IATimeoutException>(),
-          );
+        expect(
+          provider.ultimoErrorIA,
+          isA<IATimeoutException>(),
+        );
 
-          expect(find.byType(TareaFormPage), findsNothing);
-        });
+        expect(find.byType(TareaFormPage), findsNothing);
+      },
+    );
   });
 }

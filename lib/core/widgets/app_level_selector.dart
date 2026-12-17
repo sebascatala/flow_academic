@@ -10,12 +10,11 @@ class AppLevelSelector extends FormField<int> {
     required List<String> niveles,
     required int? valor,
     required ValueChanged<int> onChanged,
-    FormFieldValidator<int>? validator,
+    super.validator,
     bool habilitado = true,
   }) : assert(niveles.length == 5),
         super(
         initialValue: valor,
-        validator: validator,
         enabled: habilitado,
         builder: (campo) {
           final context = campo.context;

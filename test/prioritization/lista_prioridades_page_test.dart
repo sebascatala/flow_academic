@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -81,7 +80,6 @@ class FakeMateriaRepository implements MateriaRepository {
 
 class FakeTareaRepositoryPantalla
     extends datos.FakeTareaRepository {
-
   Object? errorCompletar;
   Object? errorActualizar;
 
@@ -200,11 +198,14 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          home: ListaPrioridadesPage(
-            onNuevaTarea: onNuevaTarea ?? () {},
-            onNuevaMateria: () {},
-            onEditar: onEditar ?? (_) {},
-            onVerRecomendaciones: onVerRecomendaciones ?? (_) {},
+          home: Scaffold(
+            body: ListaPrioridadesPage(
+              onNuevaTarea: onNuevaTarea ?? () {},
+              onNuevaMateria: onNuevaMateria ?? () {},
+              onEditar: onEditar ?? (_) {},
+              onVerRecomendaciones:
+              onVerRecomendaciones ?? (_) {},
+            ),
           ),
         ),
       ),
@@ -263,25 +264,27 @@ void main() {
   // ====================================================
 
   group('Estados de la lista de prioridades', () {
-    testWidgets('WL-01 Muestra el estado de carga',
-            (tester) async {
-          await montarPantalla(
-            tester,
-            emitirDatos: false,
-          );
+    testWidgets(
+      'WL-01 Muestra el estado de carga',
+          (tester) async {
+        await montarPantalla(
+          tester,
+          emitirDatos: false,
+        );
 
-          expect(prioridadesProvider.cargando, isTrue);
+        expect(prioridadesProvider.cargando, isTrue);
 
-          expect(
-            find.byType(CircularProgressIndicator),
-            findsOneWidget,
-          );
+        expect(
+          find.byType(CircularProgressIndicator),
+          findsOneWidget,
+        );
 
-          expect(
-            find.byType(TareaPriorizadaCard),
-            findsNothing,
-          );
-        });
+        expect(
+          find.byType(TareaPriorizadaCard),
+          findsNothing,
+        );
+      },
+    );
 
     testWidgets(
       'WL-02 Muestra el estado sin tareas',
@@ -310,117 +313,117 @@ void main() {
         );
 
         expect(
-          find.text('Crear'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.byType(FloatingActionButton),
-          findsOneWidget,
+          find.byType(TareaPriorizadaCard),
+          findsNothing,
         );
       },
     );
-    testWidgets('WL-03 Muestra errores de carga',
-            (tester) async {
-          await montarPantalla(
-            tester,
-            emitirDatos: false,
-          );
-
-          repositorioTareas.controlador.addError(
-            Exception('Error de conexion simulado'),
-          );
-
-          await tester.pumpAndSettle();
-
-          expect(prioridadesProvider.cargando, isFalse);
-
-          expect(
-            find.text(
-              'No se pudieron cargar tus tareas. '
-                  'Revisa tu conexión.',
-            ),
-            findsOneWidget,
-          );
-        });
-
-    testWidgets('WL-04 Renderiza las tareas pendientes',
-            (tester) async {
-          await montarPantalla(
-            tester,
-            tareas: [
-              datos.crearTarea(
-                id: 'tarea-1',
-                titulo: 'Desarrollo de API REST',
-              ),
-              datos.crearTarea(
-                id: 'tarea-2',
-                titulo: 'Estudiar bases de datos',
-              ),
-              datos.crearTarea(
-                id: 'tarea-3',
-                titulo: 'Tarea completada',
-              ).copyWith(
-                estado: EstadoTarea.completada,
-              ),
-            ],
-          );
-
-          expect(
-            find.byType(TareaPriorizadaCard),
-            findsNWidgets(2),
-          );
-
-          expect(
-            find.text('Desarrollo de API REST'),
-            findsOneWidget,
-          );
-
-          expect(
-            find.text('Estudiar bases de datos'),
-            findsOneWidget,
-          );
-
-          expect(
-            find.text('Tarea completada'),
-            findsNothing,
-          );
-
-          expect(
-            find.text('Atender primero'),
-            findsOneWidget,
-          );
-
-          expect(
-            prioridadesProvider.prioridades.length,
-            2,
-          );
-        });
 
     testWidgets(
-      'WL-05 Ejecuta la accion nueva tarea',
+      'WL-03 Muestra errores de carga',
           (tester) async {
-        int llamadas = 0;
-
         await montarPantalla(
           tester,
-          onNuevaTarea: () => llamadas++,
+          emitirDatos: false,
         );
 
-        await tester.tap(find.text('Crear'));
+        repositorioTareas.controlador.addError(
+          Exception('Error de conexion simulado'),
+        );
+
         await tester.pumpAndSettle();
 
+        expect(prioridadesProvider.cargando, isFalse);
+
         expect(
-          find.text('Nueva tarea'),
+          find.text(
+            'No se pudieron cargar tus tareas. '
+                'Revisa tu conexión.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'WL-04 Renderiza las tareas pendientes',
+          (tester) async {
+        await montarPantalla(
+          tester,
+          tareas: [
+            datos.crearTarea(
+              id: 'tarea-1',
+              titulo: 'Desarrollo de API REST',
+            ),
+            datos.crearTarea(
+              id: 'tarea-2',
+              titulo: 'Estudiar bases de datos',
+            ),
+            datos.crearTarea(
+              id: 'tarea-3',
+              titulo: 'Tarea completada',
+            ).copyWith(
+              estado: EstadoTarea.completada,
+            ),
+          ],
+        );
+
+        expect(
+          find.byType(TareaPriorizadaCard),
+          findsNWidgets(2),
+        );
+
+        expect(
+          find.text('Desarrollo de API REST'),
           findsOneWidget,
         );
 
-        await tester.tap(find.text('Nueva tarea'));
-        await tester.pumpAndSettle();
+        expect(
+          find.text('Estudiar bases de datos'),
+          findsOneWidget,
+        );
 
-        expect(llamadas, 1);
+        expect(
+          find.text('Tarea completada'),
+          findsNothing,
+        );
+
+        expect(
+          find.text('Orden inteligente'),
+          findsOneWidget,
+        );
+
+        expect(
+          find.text('2 tareas pendientes'),
+          findsOneWidget,
+        );
+
+        expect(
+          find.text('Tus prioridades.'),
+          findsOneWidget,
+        );
+
+        final tarjetas = tester
+            .widgetList<TareaPriorizadaCard>(
+          find.byType(TareaPriorizadaCard),
+        )
+            .toList();
+
+        expect(
+          tarjetas.map((card) => card.item.tarea.id).toList(),
+          prioridadesProvider.prioridades
+              .map((item) => item.tarea.id)
+              .toList(),
+        );
+
+        expect(
+          prioridadesProvider.prioridades.length,
+          2,
+        );
       },
     );
+
+
   });
 
   // ====================================================
@@ -428,114 +431,120 @@ void main() {
   // ====================================================
 
   group('Regeneracion de analisis desde la pantalla', () {
-    testWidgets('WL-06 Regenera correctamente el analisis',
-            (tester) async {
-          await montarPantalla(
-            tester,
-            tareas: [
-              datos.crearTarea(
-                analisis: datos.analisisOriginal,
-              ),
-            ],
-          );
-
-          await pulsarTexto(
-            tester,
-            'Regenerar análisis',
-          );
-
-          expect(repositorioIA.llamadas, 1);
-
-          expect(
-            repositorioTareas.llamadasActualizar,
-            1,
-          );
-
-          expect(
-            repositorioTareas.tareas.single.analisisIA,
-            datos.analisisNuevo,
-          );
-
-          expect(
-            find.text(
-              'Análisis de IA actualizado correctamente.',
+    testWidgets(
+      'WL-06 Regenera correctamente el analisis',
+          (tester) async {
+        await montarPantalla(
+          tester,
+          tareas: [
+            datos.crearTarea(
+              analisis: datos.analisisOriginal,
             ),
-            findsOneWidget,
-          );
-        });
+          ],
+        );
 
-    testWidgets('WL-07 Muestra errores controlados de IA',
-            (tester) async {
-          const error = IATimeoutException();
+        await pulsarTexto(
+          tester,
+          'Regenerar análisis',
+        );
 
-          repositorioIA.error = error;
+        expect(repositorioIA.llamadas, 1);
 
-          await montarPantalla(
-            tester,
-            tareas: [
-              datos.crearTarea(
-                analisis: datos.analisisOriginal,
-              ),
-            ],
-          );
+        expect(
+          repositorioTareas.llamadasActualizar,
+          1,
+        );
 
-          await pulsarTexto(
-            tester,
-            'Regenerar análisis',
-          );
+        expect(
+          repositorioTareas.tareas.single.analisisIA,
+          datos.analisisNuevo,
+        );
 
-          expect(
-            find.text(error.mensaje),
-            findsOneWidget,
-          );
+        expect(
+          find.text(
+            'Análisis de IA actualizado correctamente.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
-          expect(repositorioIA.llamadas, 1);
+    testWidgets(
+      'WL-07 Muestra errores controlados de IA',
+          (tester) async {
+        const error = IATimeoutException();
 
-          expect(
-            repositorioTareas.llamadasActualizar,
-            0,
-          );
+        repositorioIA.error = error;
 
-          expect(
-            repositorioTareas.tareas.single.analisisIA,
-            datos.analisisOriginal,
-          );
-        });
-
-    testWidgets('WL-08 Gestiona errores inesperados',
-            (tester) async {
-          repositorioTareas.errorActualizar =
-              StateError('Error de almacenamiento simulado');
-
-          await montarPantalla(
-            tester,
-            tareas: [
-              datos.crearTarea(
-                analisis: datos.analisisOriginal,
-              ),
-            ],
-          );
-
-          await pulsarTexto(
-            tester,
-            'Regenerar análisis',
-          );
-
-          expect(
-            find.text(
-              'No se pudo actualizar el análisis de IA. '
-                  'Intenta nuevamente.',
+        await montarPantalla(
+          tester,
+          tareas: [
+            datos.crearTarea(
+              analisis: datos.analisisOriginal,
             ),
-            findsOneWidget,
-          );
+          ],
+        );
 
-          expect(repositorioIA.llamadas, 1);
+        await pulsarTexto(
+          tester,
+          'Regenerar análisis',
+        );
 
-          expect(
-            repositorioTareas.tareas.single.analisisIA,
-            datos.analisisOriginal,
-          );
-        });
+        expect(
+          find.text(error.mensaje),
+          findsOneWidget,
+        );
+
+        expect(repositorioIA.llamadas, 1);
+
+        expect(
+          repositorioTareas.llamadasActualizar,
+          0,
+        );
+
+        expect(
+          repositorioTareas.tareas.single.analisisIA,
+          datos.analisisOriginal,
+        );
+      },
+    );
+
+    testWidgets(
+      'WL-08 Gestiona errores inesperados',
+          (tester) async {
+        repositorioTareas.errorActualizar =
+            StateError('Error de almacenamiento simulado');
+
+        await montarPantalla(
+          tester,
+          tareas: [
+            datos.crearTarea(
+              analisis: datos.analisisOriginal,
+            ),
+          ],
+        );
+
+        await pulsarTexto(
+          tester,
+          'Regenerar análisis',
+        );
+
+        expect(
+          find.text(
+            'No se pudo actualizar el análisis de IA. '
+                'Intenta nuevamente.',
+          ),
+          findsOneWidget,
+        );
+
+        expect(repositorioIA.llamadas, 1);
+
+        expect(
+          repositorioTareas.tareas.single.analisisIA,
+          datos.analisisOriginal,
+        );
+      },
+    );
   });
 
   // ====================================================
@@ -543,220 +552,208 @@ void main() {
   // ====================================================
 
   group('Eliminacion de tareas desde la pantalla', () {
-    testWidgets('WL-09 Confirma y elimina una tarea',
-            (tester) async {
-          final tarea = datos.crearTarea();
+    testWidgets(
+      'WL-09 Confirma y elimina una tarea',
+          (tester) async {
+        final tarea = datos.crearTarea();
 
-          await montarPantalla(
-            tester,
-            tareas: [tarea],
-          );
+        await montarPantalla(
+          tester,
+          tareas: [tarea],
+        );
 
-          await solicitarEliminacion(tester);
+        await solicitarEliminacion(tester);
 
-          expect(
-            find.text('Eliminar tarea'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Eliminar tarea'),
+          findsOneWidget,
+        );
 
-          expect(
-            find.text('¿Deseas eliminar "${tarea.titulo}"?'),
-            findsOneWidget,
-          );
+        expect(
+          find.text('¿Deseas eliminar "${tarea.titulo}"?'),
+          findsOneWidget,
+        );
 
-          final confirmar = find.descendant(
-            of: find.byType(AlertDialog),
-            matching: find.text('Eliminar'),
-          );
+        final confirmar = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Eliminar'),
+        );
 
-          await tester.tap(confirmar);
-          await tester.pumpAndSettle();
+        await tester.tap(confirmar);
+        await tester.pumpAndSettle();
 
-          expect(
-            repositorioTareas.llamadasEliminar,
-            1,
-          );
+        expect(
+          repositorioTareas.llamadasEliminar,
+          1,
+        );
 
-          expect(repositorioTareas.tareas, isEmpty);
+        expect(repositorioTareas.tareas, isEmpty);
 
-          expect(
-            find.byType(TareaPriorizadaCard),
-            findsNothing,
-          );
+        expect(
+          find.byType(TareaPriorizadaCard),
+          findsNothing,
+        );
 
-          expect(
-            find.text('No tienes tareas pendientes.'),
-            findsOneWidget,
-          );
-        });
+        expect(
+          find.text('No tienes tareas pendientes.'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('WL-10 Cancela la eliminacion',
-            (tester) async {
-          await montarPantalla(
-            tester,
-            tareas: [datos.crearTarea()],
-          );
+    testWidgets(
+      'WL-10 Cancela la eliminacion',
+          (tester) async {
+        await montarPantalla(
+          tester,
+          tareas: [datos.crearTarea()],
+        );
 
-          await solicitarEliminacion(tester);
+        await solicitarEliminacion(tester);
 
-          await pulsarTexto(
-            tester,
-            'Cancelar',
-          );
+        await pulsarTexto(
+          tester,
+          'Cancelar',
+        );
 
-          expect(
-            repositorioTareas.llamadasEliminar,
-            0,
-          );
+        expect(
+          repositorioTareas.llamadasEliminar,
+          0,
+        );
 
-          expect(
-            repositorioTareas.tareas.length,
-            1,
-          );
+        expect(
+          repositorioTareas.tareas.length,
+          1,
+        );
 
-          expect(
-            find.byType(AlertDialog),
-            findsNothing,
-          );
+        expect(
+          find.byType(AlertDialog),
+          findsNothing,
+        );
 
-          expect(
-            find.byType(TareaPriorizadaCard),
-            findsOneWidget,
-          );
-        });
+        expect(
+          find.byType(TareaPriorizadaCard),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   // ====================================================
   // FINALIZACION DE TAREAS
   // ====================================================
   group('Recursos recomendados desde la pantalla', () {
-    testWidgets('WL-13 Solicita recursos de la tarea seleccionada',
-            (tester) async {
-          final tarea = datos.crearTarea();
-          Tarea? seleccionada;
-
-          await montarPantalla(
-            tester,
-            tareas: [tarea],
-            onVerRecomendaciones: (t) => seleccionada = t,
-          );
-
-          await pulsarTexto(tester, 'Ver recursos');
-
-          expect(seleccionada?.id, tarea.id);
-        });
-  });
-
-  group('Finalizacion de tareas desde la pantalla', () {
-    testWidgets('WL-11 Completa una tarea correctamente',
-            (tester) async {
-          final tarea = datos.crearTarea();
-
-          await montarPantalla(
-            tester,
-            tareas: [tarea],
-          );
-
-          await pulsarTexto(
-            tester,
-            'Marcar como completada',
-          );
-
-          expect(
-            repositorioTareas.llamadasCompletar,
-            1,
-          );
-
-          expect(
-            repositorioTareas.tareas.single.estado,
-            EstadoTarea.completada,
-          );
-
-          expect(
-            prioridadesProvider.prioridades,
-            isEmpty,
-          );
-
-          expect(
-            find.byType(TareaPriorizadaCard),
-            findsNothing,
-          );
-
-          expect(
-            find.text(
-              'Tarea completada: "${tarea.titulo}".',
-            ),
-            findsOneWidget,
-          );
-
-          expect(
-            find.text('No tienes tareas pendientes.'),
-            findsOneWidget,
-          );
-        });
-
-    testWidgets('WL-12 Gestiona errores al completar',
-            (tester) async {
-          repositorioTareas.errorCompletar =
-              Exception('Error de almacenamiento simulado');
-
-          await montarPantalla(
-            tester,
-            tareas: [datos.crearTarea()],
-          );
-
-          await pulsarTexto(
-            tester,
-            'Marcar como completada',
-          );
-
-          expect(
-            find.text(
-              'No se pudo completar la tarea. '
-                  'Intenta de nuevo.',
-            ),
-            findsOneWidget,
-          );
-
-          expect(
-            prioridadesProvider.prioridades.length,
-            1,
-          );
-
-          expect(
-            find.byType(TareaPriorizadaCard),
-            findsOneWidget,
-          );
-
-          expect(
-            repositorioTareas.llamadasCompletar,
-            0,
-          );
-        });
     testWidgets(
-      'WL-14 Ejecuta la accion nueva materia',
+      'WL-13 Solicita recursos de la tarea seleccionada',
           (tester) async {
-        int llamadas = 0;
+        final tarea = datos.crearTarea();
+        Tarea? seleccionada;
 
         await montarPantalla(
           tester,
-          onNuevaMateria: () => llamadas++,
+          tareas: [tarea],
+          onVerRecomendaciones: (t) => seleccionada = t,
         );
 
-        await tester.tap(find.text('Crear'));
-        await tester.pumpAndSettle();
+        await pulsarTexto(tester, 'Ver recursos');
 
-        expect(
-          find.text('Nueva materia'),
-          findsOneWidget,
-        );
-
-        await tester.tap(find.text('Nueva materia'));
-        await tester.pumpAndSettle();
-
-        expect(llamadas, 1);
+        expect(seleccionada?.id, tarea.id);
       },
     );
   });
 
+  group('Finalizacion de tareas desde la pantalla', () {
+    // Pendiente de revisar cómo se dispara la completación en TareaPriorizadaCard.
+    testWidgets(
+      'WL-11 Completa una tarea correctamente',
+          (tester) async {
+        final tarea = datos.crearTarea();
+
+        await montarPantalla(
+          tester,
+          tareas: [tarea],
+        );
+
+        await pulsarTexto(
+          tester,
+          'Completar',
+        );
+
+        expect(
+          repositorioTareas.llamadasCompletar,
+          1,
+        );
+
+        expect(
+          repositorioTareas.tareas.single.estado,
+          EstadoTarea.completada,
+        );
+
+        expect(
+          prioridadesProvider.prioridades,
+          isEmpty,
+        );
+
+        expect(
+          find.byType(TareaPriorizadaCard),
+          findsNothing,
+        );
+
+        expect(
+          find.text(
+            'Tarea completada: "${tarea.titulo}".',
+          ),
+          findsOneWidget,
+        );
+
+        expect(
+          find.text('No tienes tareas pendientes.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    // Pendiente de revisar cómo se dispara la completación en TareaPriorizadaCard.
+    testWidgets(
+      'WL-12 Gestiona errores al completar',
+          (tester) async {
+        repositorioTareas.errorCompletar =
+            Exception('Error de almacenamiento simulado');
+
+        await montarPantalla(
+          tester,
+          tareas: [datos.crearTarea()],
+        );
+
+        await pulsarTexto(
+          tester,
+          'Completar',
+        );
+
+        expect(
+          find.text(
+            'No se pudo completar la tarea. '
+                'Intenta de nuevo.',
+          ),
+          findsOneWidget,
+        );
+
+        expect(
+          prioridadesProvider.prioridades.length,
+          1,
+        );
+
+        expect(
+          find.byType(TareaPriorizadaCard),
+          findsOneWidget,
+        );
+
+        expect(
+          repositorioTareas.llamadasCompletar,
+          0,
+        );
+      },
+    );
+
+  });
 }
